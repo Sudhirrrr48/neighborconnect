@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../theme/app_theme.dart';
 
 class EditRequestScreen extends StatefulWidget {
   final Map<String, dynamic> request;
@@ -14,7 +15,6 @@ class EditRequestScreen extends StatefulWidget {
 }
 
 class _EditRequestScreenState extends State<EditRequestScreen> {
-
   late TextEditingController titleController;
   late TextEditingController descriptionController;
   late TextEditingController locationController;
@@ -36,18 +36,23 @@ class _EditRequestScreenState extends State<EditRequestScreen> {
     );
   }
 
-  Future<void> updateRequest() async {
+  @override
+  void dispose() {
+    titleController.dispose();
+    descriptionController.dispose();
+    locationController.dispose();
+    super.dispose();
+  }
 
+  Future<void> updateRequest() async {
     if (titleController.text.isEmpty ||
         descriptionController.text.isEmpty ||
         locationController.text.isEmpty) {
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please fill all fields'),
         ),
       );
-
       return;
     }
 
@@ -57,6 +62,8 @@ class _EditRequestScreenState extends State<EditRequestScreen> {
       descriptionController.text,
       locationController.text,
     );
+
+    if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -69,147 +76,132 @@ class _EditRequestScreenState extends State<EditRequestScreen> {
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
-
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text(
-          'Edit Request',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+        title: const Text('Edit Request'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(
+            top: BorderSide(color: AppTheme.border, width: 1),
           ),
         ),
-
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
-      ),
-
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-
-        children: [
-
-          const Text(
-            'Update your request',
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          const Text(
-            'Title',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          TextField(
-            controller: titleController,
-
-            decoration: InputDecoration(
-              hintText: 'Enter request title',
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          const Text(
-            'Description',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          TextField(
-            controller: descriptionController,
-
-            maxLines: 4,
-
-            decoration: InputDecoration(
-              hintText: 'Describe your request',
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          const Text(
-            'Location',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          TextField(
-            controller: locationController,
-
-            decoration: InputDecoration(
-              hintText: 'Enter location',
-
-              prefixIcon: const Icon(
-                Icons.location_on,
-              ),
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 30),
-
-          SizedBox(
-            height: 55,
-
-            child: ElevatedButton(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: ElevatedButton.icon(
               onPressed: updateRequest,
+              icon: const Icon(Icons.check_rounded, size: 20),
+              label: const Text('Save Changes'),
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          const Text(
+            'Update details',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Keep your request accurate so neighbors have the latest information.',
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+            ),
+          ),
 
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
-                foregroundColor: Colors.white,
+          const SizedBox(height: 22),
 
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Request title',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
-              ),
-
-              child: const Text(
-                'UPDATE REQUEST',
-
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+                const SizedBox(height: 8),
+                TextField(
+                  controller: titleController,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Enter request title',
+                  ),
                 ),
-              ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Description',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descriptionController,
+                  maxLines: 4,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Describe your request',
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                const Text(
+                  'Location',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: locationController,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Enter location',
+                    prefixIcon: Icon(Icons.location_on_outlined, size: 20),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

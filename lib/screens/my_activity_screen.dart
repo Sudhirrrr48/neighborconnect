@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../session/user_session.dart';
+import '../theme/app_theme.dart';
 import 'edit_request_screen.dart';
 import 'request_details_screen.dart';
 
@@ -12,15 +13,13 @@ class MyActivityScreen extends StatefulWidget {
 }
 
 class _MyActivityScreenState extends State<MyActivityScreen> {
-  late Future<List<Map<String, dynamic>>> requests;
+  late Future<List> requests;
 
   @override
   void initState() {
     super.initState();
     loadRequests();
   }
-
-  // ================= LOAD USER REQUESTS =================
 
   void loadRequests() {
     if (UserSession.userId != null) {
@@ -31,8 +30,6 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
       requests = Future.value([]);
     }
   }
-
-  // ================= DELETE REQUEST =================
 
   Future<void> deleteRequest(int requestId) async {
     await DatabaseHelper.deleteRequest(requestId);
@@ -45,74 +42,89 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Request deleted successfully',
-        ),
+        content: Text('Request deleted successfully'),
       ),
     );
   }
-
-  // ================= CONFIRM DELETE =================
 
   void confirmDelete(int requestId) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
+          backgroundColor: AppTheme.surface,
+          surfaceTintColor: Colors.transparent,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(16),
+            side: const BorderSide(color: AppTheme.border),
           ),
-
-          title: const Row(
+          title: Row(
             children: [
-              Icon(
-                Icons.delete_outline,
-                color: Colors.red,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.dangerBg,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppTheme.dangerText,
+                  size: 20,
+                ),
               ),
-              SizedBox(width: 10),
-              Text(
+              const SizedBox(width: 12),
+              const Text(
                 'Delete Request?',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
                 ),
               ),
             ],
           ),
-
           content: const Text(
-            'Are you sure you want to delete this help request? '
-                'This action cannot be undone.',
+            'Are you sure you want to delete this help request? This action cannot be undone.',
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              height: 1.45,
+            ),
           ),
-
+          actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(context);
-              },
+              onPressed: () => Navigator.pop(context),
+              style: TextButton.styleFrom(
+                foregroundColor: AppTheme.textSecondary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
+              ),
               child: const Text(
-                'CANCEL',
+                'Cancel',
+                style: TextStyle(fontWeight: FontWeight.w600),
               ),
             ),
-
             ElevatedButton(
               onPressed: () {
                 Navigator.pop(context);
                 deleteRequest(requestId);
               },
-
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
+                backgroundColor: AppTheme.dangerText,
                 foregroundColor: Colors.white,
-
+                minimumSize: const Size(0, 42),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
                 shape: RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
-
-              child: const Text(
-                'DELETE',
-              ),
+              child: const Text('Delete'),
             ),
           ],
         );
@@ -120,18 +132,11 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     );
   }
 
-  // ================= OPEN EDIT SCREEN =================
-
-  Future<void> editRequest(
-      Map<String, dynamic> request,
-      ) async {
+  Future<void> editRequest(Map<String, dynamic> request) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            EditRequestScreen(
-              request: request,
-            ),
+        builder: (context) => EditRequestScreen(request: request),
       ),
     );
 
@@ -140,751 +145,481 @@ class _MyActivityScreenState extends State<MyActivityScreen> {
     });
   }
 
-  // ================= OPEN REQUEST DETAILS =================
-
-  void openRequestDetails(
-      Map<String, dynamic> request,
-      ) {
+  void openRequestDetails(Map<String, dynamic> request) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            RequestDetailsScreen(
-              request: request,
-            ),
+        builder: (context) => RequestDetailsScreen(request: request),
       ),
-    );
+    ).then((_) {
+      setState(() {
+        loadRequests();
+      });
+    });
   }
 
-  // ================= STATUS COLOR =================
-
-  Color getStatusColor(String status) {
+  _StatusBadgeStyle getStatusStyle(String status) {
     switch (status) {
       case 'ACCEPTED':
-        return Colors.blue;
-
+        return _StatusBadgeStyle(
+          label: 'Accepted',
+          bg: AppTheme.infoBg,
+          fg: AppTheme.infoText,
+          icon: Icons.person_add_alt_1_outlined,
+        );
       case 'HELP_ACQUIRED':
-        return Colors.green;
-
       case 'COMPLETED':
-        return Colors.green;
-
+        return _StatusBadgeStyle(
+          label: 'Completed',
+          bg: AppTheme.successBg,
+          fg: AppTheme.successText,
+          icon: Icons.check_circle_outline_rounded,
+        );
       case 'OPEN':
-        return Colors.orange;
-
+        return _StatusBadgeStyle(
+          label: 'Open',
+          bg: AppTheme.warningBg,
+          fg: AppTheme.warningText,
+          icon: Icons.access_time_rounded,
+        );
       default:
-        return Colors.grey;
+        return _StatusBadgeStyle(
+          label: status.replaceAll('_', ' '),
+          bg: AppTheme.border,
+          fg: AppTheme.textSecondary,
+          icon: Icons.info_outline_rounded,
+        );
     }
   }
-
-  // ================= STATUS ICON =================
-
-  IconData getStatusIcon(String status) {
-    switch (status) {
-      case 'ACCEPTED':
-        return Icons.person_add_alt_1;
-
-      case 'HELP_ACQUIRED':
-        return Icons.check_circle_outline;
-
-      case 'COMPLETED':
-        return Icons.check_circle;
-
-      case 'OPEN':
-        return Icons.access_time;
-
-      default:
-        return Icons.info_outline;
-    }
-  }
-
-  // ================= CATEGORY ICON =================
 
   IconData getCategoryIcon(String category) {
     switch (category) {
       case 'Household':
         return Icons.home_outlined;
-
       case 'Shopping':
         return Icons.shopping_bag_outlined;
-
       case 'Repair':
         return Icons.build_outlined;
-
       case 'Transport':
         return Icons.directions_car_outlined;
-
       case 'Study Help':
         return Icons.menu_book_outlined;
-
       case 'Technical Help':
         return Icons.computer_outlined;
-
       case 'Information':
         return Icons.info_outline;
-
       case 'Item / Resource':
         return Icons.inventory_2_outlined;
-
       default:
         return Icons.help_outline;
     }
   }
 
-  // ================= CATEGORY COLOR =================
-
-  Color getCategoryBackground(String category) {
-    switch (category) {
-      case 'Study Help':
-        return const Color(0xFFE8EAF6);
-
-      case 'Technical Help':
-        return const Color(0xFFE3F2FD);
-
-      case 'Transport':
-        return const Color(0xFFE8F5E9);
-
-      case 'Shopping':
-        return const Color(0xFFFFF3E0);
-
-      case 'Repair':
-        return const Color(0xFFFCE4EC);
-
-      default:
-        return const Color(0xFFE8EAF6);
-    }
-  }
-
-  // ================= BUILD =================
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
-
-      // ================= APP BAR =================
-
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.indigo,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-
-        titleSpacing: 20,
-
-        title: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8EAF6),
-                borderRadius:
-                BorderRadius.circular(11),
-              ),
-
-              child: const Icon(
-                Icons.person_outline,
-                color: Colors.indigo,
-                size: 23,
-              ),
-            ),
-
-            const SizedBox(width: 10),
-
-            const Text(
-              'My Activity',
-              style: TextStyle(
-                color: Colors.indigo,
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
+        title: const Text('My Activity'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
         ),
       ),
-
-      // ================= BODY =================
-
-      body: FutureBuilder<
-          List<Map<String, dynamic>>>(
-        future: requests,
-
-        builder: (context, snapshot) {
-          // ================= LOADING =================
-
-          if (snapshot.connectionState ==
-              ConnectionState.waiting) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
-          }
-
-          // ================= ERROR =================
-
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding:
-                const EdgeInsets.all(30),
-
-                child: Column(
-                  mainAxisAlignment:
-                  MainAxisAlignment.center,
-
-                  children: [
-                    Container(
-                      width: 70,
-                      height: 70,
-
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        shape: BoxShape.circle,
-                      ),
-
-                      child: const Icon(
-                        Icons.error_outline,
-                        color: Colors.red,
-                        size: 35,
-                      ),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    const Text(
-                      'Something went wrong',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight:
-                        FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 7),
-
-                    const Text(
-                      'Unable to load your requests.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          final data =
-              snapshot.data ?? [];
-
-          // ================= NO REQUESTS =================
-
-          if (data.isEmpty) {
-            return Center(
-              child: Padding(
-                padding:
-                const EdgeInsets.all(30),
-
-                child: Column(
-                  mainAxisAlignment:
-                  MainAxisAlignment.center,
-
-                  children: [
-                    Container(
-                      width: 90,
-                      height: 90,
-
-                      decoration: BoxDecoration(
-                        color:
-                        const Color(0xFFE8EAF6),
-                        shape: BoxShape.circle,
-                      ),
-
-                      child: const Icon(
-                        Icons.inbox_outlined,
-                        size: 45,
-                        color: Colors.indigo,
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      'No Requests Yet',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight:
-                        FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    const Text(
-                      'You have not posted any help requests yet.\n'
-                          'Your requests will appear here.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 14,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }
-
-          // ================= REQUEST LIST =================
-
-          return RefreshIndicator(
-            onRefresh: () async {
-              setState(() {
-                loadRequests();
-              });
-
-              await requests;
-            },
-
-            child: ListView(
-              padding:
-              const EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                30,
-              ),
-
-              children: [
-                // ================= HEADER =================
-
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                        children: [
-                          Text(
-                            'My Requests',
-                            style: TextStyle(
-                              fontSize: 23,
-                              fontWeight:
-                              FontWeight.bold,
-                            ),
-                          ),
-
-                          SizedBox(height: 5),
-
-                          Text(
-                            'Manage the help requests you have posted.',
-                            style: TextStyle(
-                              color: Colors.grey,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    Container(
-                      padding:
-                      const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-
-                      decoration: BoxDecoration(
-                        color:
-                        const Color(0xFFE8EAF6),
-                        borderRadius:
-                        BorderRadius.circular(12),
-                      ),
-
-                      child: Column(
-                        children: [
-                          Text(
-                            '${data.length}',
-                            style: const TextStyle(
-                              color: Colors.indigo,
-                              fontSize: 18,
-                              fontWeight:
-                              FontWeight.bold,
-                            ),
-                          ),
-
-                          const Text(
-                            'POSTED',
-                            style: TextStyle(
-                              color: Colors.indigo,
-                              fontSize: 8,
-                              fontWeight:
-                              FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-
-                const SizedBox(height: 20),
-
-                // ================= CARDS =================
-
-                ...data.map(
-                      (request) {
-                    return activityCard(
-                      request,
-                      request['type'] == 'Need Help'
-                          ? Icons.help_outline
-                          : Icons.volunteer_activism,
-                      request['title'] ??
-                          'Untitled',
-                      request['status'] ??
-                          'OPEN',
-                    );
-                  },
-                ),
-              ],
+      body: FutureBuilder<List>(
+      future: requests,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(
+            child: CircularProgressIndicator(
+              color: AppTheme.primary,
+              strokeWidth: 2.5,
             ),
           );
-        },
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: AppTheme.dangerBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: const Icon(
+                      Icons.error_outline_rounded,
+                      color: AppTheme.dangerText,
+                      size: 28,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Unable to load requests',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Please pull down to try again.',
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final data = snapshot.data ?? [];
+
+        if (data.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: const Icon(
+                      Icons.inbox_outlined,
+                      size: 30,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'No requests posted yet',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Help requests you create will appear here so you can track and manage them.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: AppTheme.textSecondary,
+                      fontSize: 14,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          color: AppTheme.primary,
+          onRefresh: () async {
+            setState(() {
+              loadRequests();
+            });
+            await requests;
+          },
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            children: [
+              // ================= HEADER =================
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Posted Requests',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                            color: AppTheme.textPrimary,
+                            letterSpacing: -0.4,
+                          ),
+                        ),
+                        SizedBox(height: 3),
+                        Text(
+                          'View, edit, or remove your active requests.',
+                          style: TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryLight,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: AppTheme.primary.withOpacity(0.2),
+                      ),
+                    ),
+                    child: Text(
+                      '${data.length} ${data.length == 1 ? 'Total' : 'Total'}',
+                      style: const TextStyle(
+                        color: AppTheme.primary,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // ================= CARDS =================
+              ...data.map(
+                    (request) => activityCard(
+                  request,
+                  request['title'] ?? 'Untitled',
+                  request['status'] ?? 'OPEN',
+                ),
+              ),
+            ],
+          ),
+        );
+      },
       ),
     );
   }
-
-  // ================= ACTIVITY CARD =================
 
   Widget activityCard(
       Map<String, dynamic> request,
-      IconData icon,
       String title,
       String status,
       ) {
-    final String category =
-        request['category'] ?? 'Other';
+    final String category = request['category'] ?? 'Other';
+    final String location = request['location'] ?? 'No location';
+    final statusStyle = getStatusStyle(status);
+    final IconData categoryIcon = getCategoryIcon(category);
 
-    final String location =
-        request['location'] ??
-            'No location';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () => openRequestDetails(request),
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Row: Category Chip + Chevron
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.background,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            categoryIcon,
+                            size: 14,
+                            color: AppTheme.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            category,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppTheme.textMuted,
+                      size: 20,
+                    ),
+                  ],
+                ),
 
-    final Color statusColor =
-    getStatusColor(status);
+                const SizedBox(height: 12),
 
-    final IconData categoryIcon =
-    getCategoryIcon(category);
+                // Request Title
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                    height: 1.3,
+                  ),
+                ),
 
-    final Color categoryBackground =
-    getCategoryBackground(category);
+                const SizedBox(height: 8),
 
-    return GestureDetector(
-      onTap: () {
-        openRequestDetails(request);
-      },
+                // Location Row
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.location_on_outlined,
+                      color: AppTheme.textSecondary,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        location,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
 
-      child: Container(
-        margin:
-        const EdgeInsets.only(bottom: 15),
+                const SizedBox(height: 14),
+                const Divider(height: 1, color: AppTheme.border),
+                const SizedBox(height: 12),
 
-        padding:
-        const EdgeInsets.all(17),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius:
-          BorderRadius.circular(20),
-
-          border: Border.all(
-            color: Colors.grey.shade200,
+                // Footer Row: Status Pill + Edit/Delete Controls
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusStyle.bg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            statusStyle.icon,
+                            size: 14,
+                            color: statusStyle.fg,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            statusStyle.label,
+                            style: TextStyle(
+                              color: statusStyle.fg,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Material(
+                      color: AppTheme.background,
+                      borderRadius: BorderRadius.circular(9),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(9),
+                        onTap: () => editRequest(request),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: const Icon(
+                            Icons.edit_outlined,
+                            color: AppTheme.textPrimary,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Material(
+                      color: AppTheme.dangerBg.withOpacity(0.55),
+                      borderRadius: BorderRadius.circular(9),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(9),
+                        onTap: () => confirmDelete(request['id']),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(
+                              color: AppTheme.dangerText.withOpacity(0.2),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: AppTheme.dangerText,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-
-          boxShadow: [
-            BoxShadow(
-              color:
-              Colors.black.withOpacity(0.035),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-
-        child: Column(
-          children: [
-            // ================= TOP =================
-
-            Row(
-              crossAxisAlignment:
-              CrossAxisAlignment.start,
-
-              children: [
-                // CATEGORY ICON
-
-                Container(
-                  width: 54,
-                  height: 54,
-
-                  decoration: BoxDecoration(
-                    color: categoryBackground,
-                    borderRadius:
-                    BorderRadius.circular(16),
-                  ),
-
-                  child: Icon(
-                    categoryIcon,
-                    color: Colors.indigo,
-                    size: 27,
-                  ),
-                ),
-
-                const SizedBox(width: 14),
-
-                // TITLE / CATEGORY / LOCATION
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    children: [
-                      Row(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                        children: [
-                          Expanded(
-                            child: Text(
-                              title,
-                              maxLines: 2,
-                              overflow:
-                              TextOverflow.ellipsis,
-
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight:
-                                FontWeight.bold,
-                                height: 1.25,
-                              ),
-                            ),
-                          ),
-
-                          const SizedBox(width: 8),
-
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color:
-                            Colors.grey.shade400,
-                            size: 22,
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      // CATEGORY
-
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.category_outlined,
-                            color:
-                            Colors.grey.shade500,
-                            size: 15,
-                          ),
-
-                          const SizedBox(width: 5),
-
-                          Expanded(
-                            child: Text(
-                              category,
-                              maxLines: 1,
-                              overflow:
-                              TextOverflow.ellipsis,
-
-                              style: TextStyle(
-                                color:
-                                Colors.grey.shade600,
-                                fontSize: 12,
-                                fontWeight:
-                                FontWeight.w500,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 7),
-
-                      // LOCATION
-
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.location_on_outlined,
-                            color:
-                            Colors.grey.shade500,
-                            size: 15,
-                          ),
-
-                          const SizedBox(width: 5),
-
-                          Expanded(
-                            child: Text(
-                              location,
-                              maxLines: 1,
-                              overflow:
-                              TextOverflow.ellipsis,
-
-                              style: TextStyle(
-                                color:
-                                Colors.grey.shade600,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-
-            const SizedBox(height: 15),
-
-            // ================= DIVIDER =================
-
-            Divider(
-              height: 1,
-              color: Colors.grey.shade200,
-            ),
-
-            const SizedBox(height: 12),
-
-            // ================= BOTTOM =================
-
-            Row(
-              children: [
-                // STATUS
-
-                Container(
-                  padding:
-                  const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
-
-                  decoration: BoxDecoration(
-                    color: statusColor
-                        .withOpacity(0.10),
-
-                    borderRadius:
-                    BorderRadius.circular(20),
-                  ),
-
-                  child: Row(
-                    mainAxisSize:
-                    MainAxisSize.min,
-
-                    children: [
-                      Icon(
-                        getStatusIcon(status),
-                        size: 15,
-                        color: statusColor,
-                      ),
-
-                      const SizedBox(width: 5),
-
-                      Text(
-                        status.replaceAll(
-                          '_',
-                          ' ',
-                        ),
-
-                        style: TextStyle(
-                          color: statusColor,
-                          fontWeight:
-                          FontWeight.bold,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-
-                const Spacer(),
-
-                // EDIT BUTTON
-
-                Material(
-                  color:
-                  const Color(0xFFE8EAF6),
-                  borderRadius:
-                  BorderRadius.circular(10),
-
-                  child: InkWell(
-                    borderRadius:
-                    BorderRadius.circular(10),
-
-                    onTap: () {
-                      editRequest(request);
-                    },
-
-                    child: const Padding(
-                      padding:
-                      EdgeInsets.all(9),
-
-                      child: Icon(
-                        Icons.edit_outlined,
-                        color: Colors.indigo,
-                        size: 19,
-                      ),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(width: 8),
-
-                // DELETE BUTTON
-
-                Material(
-                  color:
-                  const Color(0xFFFFEBEE),
-                  borderRadius:
-                  BorderRadius.circular(10),
-
-                  child: InkWell(
-                    borderRadius:
-                    BorderRadius.circular(10),
-
-                    onTap: () {
-                      confirmDelete(
-                        request['id'],
-                      );
-                    },
-
-                    child: const Padding(
-                      padding:
-                      EdgeInsets.all(9),
-
-                      child: Icon(
-                        Icons.delete_outline,
-                        color: Colors.red,
-                        size: 19,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
   }
+}
+
+class _StatusBadgeStyle {
+  final String label;
+  final Color bg;
+  final Color fg;
+  final IconData icon;
+
+  _StatusBadgeStyle({
+    required this.label,
+    required this.bg,
+    required this.fg,
+    required this.icon,
+  });
 }

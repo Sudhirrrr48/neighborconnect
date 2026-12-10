@@ -1,10 +1,9 @@
-import 'package:flutter/material.dart';
 import 'dart:io';
-
+import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-
 import '../database/database_helper.dart';
 import '../session/user_session.dart';
+import '../theme/app_theme.dart';
 
 class PostHelpScreen extends StatefulWidget {
   const PostHelpScreen({super.key});
@@ -14,12 +13,8 @@ class PostHelpScreen extends StatefulWidget {
 }
 
 class _PostHelpScreenState extends State<PostHelpScreen> {
-
   // ================= FORM DATA =================
-
   String selectedCategory = 'Household';
-
-  // Used only for flexible categories such as Other
   bool? customLocationRequired;
 
   final titleController = TextEditingController();
@@ -27,13 +22,10 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
   final locationController = TextEditingController();
 
   // ================= IMAGE =================
-
   final ImagePicker _imagePicker = ImagePicker();
-
   XFile? selectedImage;
 
   // ================= CATEGORIES =================
-
   final List<String> categories = [
     'Household',
     'Shopping',
@@ -46,17 +38,13 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
     'Other',
   ];
 
-  // ================= LOCATION RULE =================
-
   bool categoryNeedsLocation() {
-
     const physicalCategories = [
       'Household',
       'Shopping',
       'Repair',
       'Transport',
     ];
-
     if (physicalCategories.contains(selectedCategory)) {
       return true;
     }
@@ -66,7 +54,6 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
       'Technical Help',
       'Information',
     ];
-
     if (remoteCategories.contains(selectedCategory)) {
       return false;
     }
@@ -74,17 +61,12 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
     return customLocationRequired ?? false;
   }
 
-  // ================= IMAGE RULE =================
-
   bool categoryAllowsImage() {
     return selectedCategory == 'Study Help' ||
         selectedCategory == 'Technical Help';
   }
 
-  // ================= PICK IMAGE =================
-
   Future<void> pickImage() async {
-
     try {
       final XFile? image = await _imagePicker.pickImage(
         source: ImageSource.gallery,
@@ -98,538 +80,330 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Unable to select the image.',
-          ),
+          content: Text('Unable to select the image.'),
         ),
       );
     }
   }
 
-  // ================= CATEGORY ICON =================
-
   IconData getCategoryIcon() {
-
     switch (selectedCategory) {
-
       case 'Household':
         return Icons.home_outlined;
-
       case 'Shopping':
         return Icons.shopping_cart_outlined;
-
       case 'Repair':
         return Icons.build_outlined;
-
       case 'Transport':
         return Icons.directions_car_outlined;
-
       case 'Study Help':
         return Icons.menu_book_outlined;
-
       case 'Technical Help':
         return Icons.computer_outlined;
-
       case 'Information':
         return Icons.info_outline;
-
       case 'Item / Resource':
         return Icons.inventory_2_outlined;
-
       default:
         return Icons.handshake_outlined;
     }
   }
 
-  // ================= CATEGORY DESCRIPTION =================
-
   String getCategoryDescription() {
-
     switch (selectedCategory) {
-
       case 'Household':
         return 'Examples: moving furniture, cleaning, or household tasks.';
-
       case 'Shopping':
         return 'Examples: grocery pickup, medicine pickup, or nearby shopping.';
-
       case 'Repair':
         return 'Examples: fixing electronics, appliances, bicycles, or other items.';
-
       case 'Transport':
         return 'Examples: getting a ride, vehicle assistance, or transportation.';
-
       case 'Study Help':
         return 'Examples: solving maths problems, explaining concepts, or sharing study material.';
-
       case 'Technical Help':
         return 'Examples: coding problems, computer issues, software setup, or technical guidance.';
-
       case 'Information':
         return 'Examples: finding information, contacts, directions, or useful resources.';
-
       case 'Item / Resource':
         return 'Examples: borrowing books, tools, notes, chargers, or other useful items.';
-
       default:
         return 'Choose whether this request requires someone to visit you.';
     }
   }
 
-  // ================= DISPOSE =================
-
   @override
   void dispose() {
-
     titleController.dispose();
     descriptionController.dispose();
     locationController.dispose();
-
     super.dispose();
   }
 
-  // ================= BUILD =================
-
   @override
   Widget build(BuildContext context) {
-
     final bool needsLocation = categoryNeedsLocation();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
-
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text(
-          'Post Help',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-          ),
+        title: const Text('New Help Request'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
         ),
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
       ),
-
       body: ListView(
-        padding: const EdgeInsets.all(20),
-
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 36),
         children: [
-
-          // ================= HEADING =================
-
           const Text(
-            'How can we help?',
+            'Request details',
             style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              letterSpacing: -0.4,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Provide clear details so neighbors can quickly understand how to assist you.',
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
             ),
           ),
 
-          const SizedBox(height: 8),
+          const SizedBox(height: 22),
 
-          const Text(
-            'Tell your neighbors what kind of help you need.',
-            style: TextStyle(
-              color: Colors.grey,
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // ================= REQUEST TYPE =================
-
-          const Text(
-            'Request Type',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
+          // ================= MAIN FORM CARD =================
           Container(
-            padding: const EdgeInsets.all(16),
-
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.indigo.shade50,
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(
-                color: Colors.indigo.shade100,
-              ),
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.border),
             ),
-
-            child: const Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
-                Icon(
-                  Icons.help_outline,
-                  color: Colors.indigo,
-                  size: 28,
+                // CATEGORY
+                const Text(
+                  'Category',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedCategory,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  decoration: InputDecoration(
+                    prefixIcon: Icon(
+                      getCategoryIcon(),
+                      color: AppTheme.primary,
+                      size: 20,
+                    ),
+                  ),
+                  items: categories.map((category) {
+                    return DropdownMenuItem<String>(
+                      value: category,
+                      child: Text(category),
+                    );
+                  }).toList(),
+                  onChanged: (value) {
+                    if (value == null) return;
+                    setState(() {
+                      selectedCategory = value;
+                      customLocationRequired = null;
+                      locationController.clear();
+                      if (!categoryAllowsImage()) {
+                        selectedImage = null;
+                      }
+                    });
+                  },
                 ),
 
-                SizedBox(width: 12),
+                const SizedBox(height: 10),
 
-                Expanded(
-                  child: Column(
+                // CATEGORY HINT
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.background,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
-
                     children: [
-
-                      Text(
-                        'Need Help',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
+                      const Icon(
+                        Icons.lightbulb_outline_rounded,
+                        color: AppTheme.primary,
+                        size: 18,
                       ),
-
-                      SizedBox(height: 3),
-
-                      Text(
-                        'Ask your neighbors for assistance.',
-                        style: TextStyle(
-                          color: Colors.grey,
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          getCategoryDescription(),
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 12.5,
+                            height: 1.35,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 25),
+                const SizedBox(height: 20),
 
-          // ================= CATEGORY =================
-
-          const Text(
-            'What kind of help do you need?',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          DropdownButtonFormField<String>(
-            value: selectedCategory,
-
-            decoration: InputDecoration(
-              prefixIcon: Icon(
-                getCategoryIcon(),
-              ),
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-
-            items: categories.map(
-                  (category) {
-
-                return DropdownMenuItem<String>(
-                  value: category,
-                  child: Text(category),
-                );
-              },
-            ).toList(),
-
-            onChanged: (value) {
-
-              if (value == null) {
-                return;
-              }
-
-              setState(() {
-
-                selectedCategory = value;
-
-                customLocationRequired = null;
-
-                locationController.clear();
-
-                // Remove previously selected image
-                // if the new category does not support images.
-                if (!categoryAllowsImage()) {
-                  selectedImage = null;
-                }
-              });
-            },
-          ),
-
-          const SizedBox(height: 10),
-
-          // ================= CATEGORY INFO =================
-
-          Container(
-            padding: const EdgeInsets.all(14),
-
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-            ),
-
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-
-              children: [
-
-                Icon(
-                  getCategoryIcon(),
-                  color: Colors.indigo,
+                // TITLE
+                const Text(
+                  'Request title',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: titleController,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Brief summary of what you need',
+                  ),
                 ),
 
-                const SizedBox(width: 10),
+                const SizedBox(height: 20),
 
-                Expanded(
-                  child: Text(
-                    getCategoryDescription(),
-
-                    style: const TextStyle(
-                      color: Colors.grey,
-                      fontSize: 14,
-                    ),
+                // DESCRIPTION
+                const Text(
+                  'Description',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descriptionController,
+                  maxLines: 4,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: selectedCategory == 'Study Help'
+                        ? 'Example: I need help understanding this integration problem...'
+                        : selectedCategory == 'Technical Help'
+                        ? 'Example: I am getting an error in my Flutter project...'
+                        : 'Include relevant details, timing, or specific requirements...',
                   ),
                 ),
               ],
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // ================= TITLE =================
-
-          const Text(
-            'Title',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          TextField(
-            controller: titleController,
-
-            decoration: InputDecoration(
-              hintText: 'What help do you need?',
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // ================= DESCRIPTION =================
-
-          const Text(
-            'Description',
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 8),
-
-          TextField(
-            controller: descriptionController,
-
-            maxLines: 5,
-
-            decoration: InputDecoration(
-              hintText: selectedCategory == 'Study Help'
-                  ? 'Example: I need help understanding this integration problem...'
-                  : selectedCategory == 'Technical Help'
-                  ? 'Example: I am getting an error in my Flutter project...'
-                  : 'Describe what you need...',
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
             ),
           ),
 
           // ================= IMAGE ATTACHMENT =================
-
           if (categoryAllowsImage()) ...[
-
-            const SizedBox(height: 25),
-
+            const SizedBox(height: 18),
             Container(
-              padding: const EdgeInsets.all(16),
-
+              padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                color: Colors.white,
-
+                color: AppTheme.surface,
                 borderRadius: BorderRadius.circular(16),
-
-                border: Border.all(
-                  color: Colors.grey.shade300,
-                ),
+                border: Border.all(color: AppTheme.border),
               ),
-
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-
                 children: [
-
                   const Row(
                     children: [
-
                       Icon(
                         Icons.image_outlined,
-                        color: Colors.indigo,
+                        color: AppTheme.primary,
+                        size: 20,
                       ),
-
-                      SizedBox(width: 10),
-
+                      SizedBox(width: 8),
                       Text(
-                        'Attach an Image',
+                        'Reference Image (Optional)',
                         style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AppTheme.textPrimary,
                         ),
                       ),
                     ],
                   ),
-
-                  const SizedBox(height: 8),
-
+                  const SizedBox(height: 6),
                   Text(
                     selectedCategory == 'Study Help'
-                        ? 'Attach a photo of the question, problem or notes.'
-                        : 'Attach a screenshot or image related to the technical problem.',
-
-                    style: TextStyle(
-                      color: Colors.grey.shade600,
+                        ? 'Attach a photo of the question, problem, or notes.'
+                        : 'Attach a screenshot or image related to the technical issue.',
+                    style: const TextStyle(
+                      color: AppTheme.textSecondary,
                       fontSize: 13,
                     ),
                   ),
-
                   const SizedBox(height: 14),
-
-                  // ================= NO IMAGE =================
-
                   if (selectedImage == null)
-
-                    SizedBox(
-                      width: double.infinity,
-
-                      child: OutlinedButton.icon(
-                        onPressed: pickImage,
-
-                        icon: const Icon(
-                          Icons.add_photo_alternate_outlined,
-                        ),
-
-                        label: const Text(
-                          'Choose Image',
-                        ),
-
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 14,
-                          ),
-
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
+                    OutlinedButton.icon(
+                      onPressed: pickImage,
+                      icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
+                      label: const Text('Select from Gallery'),
                     )
-
-                  // ================= IMAGE SELECTED =================
-
                   else ...[
-
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-
                       child: Image.file(
                         File(selectedImage!.path),
-
                         width: double.infinity,
-                        height: 220,
-
+                        height: 210,
                         fit: BoxFit.cover,
                       ),
                     ),
-
                     const SizedBox(height: 12),
-
                     Row(
                       children: [
-
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: pickImage,
-
-                            icon: const Icon(
-                              Icons.change_circle_outlined,
-                            ),
-
-                            label: const Text(
-                              'Change',
-                            ),
-
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                            ),
+                            icon: const Icon(Icons.sync_rounded, size: 18),
+                            label: const Text('Replace'),
                           ),
                         ),
-
                         const SizedBox(width: 10),
-
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: () {
-
                               setState(() {
                                 selectedImage = null;
                               });
                             },
-
-                            icon: const Icon(
-                              Icons.delete_outline,
-                            ),
-
-                            label: const Text(
-                              'Remove',
-                            ),
-
                             style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                vertical: 12,
-                              ),
-
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                              foregroundColor: AppTheme.dangerText,
+                              side: BorderSide(
+                                color: AppTheme.dangerText.withOpacity(0.35),
                               ),
                             ),
+                            icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                            label: const Text('Remove'),
                           ),
                         ),
                       ],
@@ -640,351 +414,286 @@ class _PostHelpScreenState extends State<PostHelpScreen> {
             ),
           ],
 
-          const SizedBox(height: 25),
+          const SizedBox(height: 18),
 
-          // ================= LOCATION DECISION =================
-
-          if (selectedCategory == 'Item / Resource' ||
-              selectedCategory == 'Other') ...[
-
-            const Text(
-              'Does this help require a physical location?',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+          // ================= LOCATION CARD =================
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.border),
             ),
-
-            const SizedBox(height: 10),
-
-            Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Text(
-                      '📍 Yes',
-                    ),
-
-                    selected: customLocationRequired == true,
-
-                    onSelected: (selected) {
-
-                      setState(() {
-
-                        customLocationRequired =
-                        selected ? true : null;
-
-                        if (!selected) {
-                          locationController.clear();
-                        }
-                      });
-                    },
+                const Text(
+                  'Location & Privacy',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
                   ),
                 ),
+                const SizedBox(height: 12),
 
-                const SizedBox(width: 10),
-
-                Expanded(
-                  child: ChoiceChip(
-                    label: const Text(
-                      '💻 No',
+                if (selectedCategory == 'Item / Resource' ||
+                    selectedCategory == 'Other') ...[
+                  const Text(
+                    'Does this request require an in-person meetup?',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      color: AppTheme.textSecondary,
                     ),
-
-                    selected: customLocationRequired == false,
-
-                    onSelected: (selected) {
-
-                      setState(() {
-
-                        customLocationRequired =
-                        selected ? false : null;
-
-                        if (selected) {
-                          locationController.clear();
-                        }
-                      });
-                    },
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _locationModeOption(
+                          label: 'In-Person',
+                          icon: Icons.location_on_outlined,
+                          isSelected: customLocationRequired == true,
+                          onTap: () {
+                            setState(() {
+                              customLocationRequired = true;
+                            });
+                          },
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _locationModeOption(
+                          label: 'Remote',
+                          icon: Icons.laptop_mac_outlined,
+                          isSelected: customLocationRequired == false,
+                          onTap: () {
+                            setState(() {
+                              customLocationRequired = false;
+                              locationController.clear();
+                            });
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
+                if (needsLocation) ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.warningBg.withOpacity(0.65),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.shield_outlined,
+                          color: AppTheme.warningText,
+                          size: 18,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Your exact address stays hidden until you accept a neighbor\'s offer to help.',
+                            style: TextStyle(
+                              color: AppTheme.warningText,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Location',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: locationController,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: AppTheme.textPrimary,
+                    ),
+                    decoration: const InputDecoration(
+                      hintText: 'e.g., Building A, Apt 203',
+                      prefixIcon: Icon(Icons.location_on_outlined, size: 20),
+                    ),
+                  ),
+                ],
+
+                if (!needsLocation &&
+                    selectedCategory != 'Item / Resource' &&
+                    selectedCategory != 'Other') ...[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppTheme.successBg.withOpacity(0.65),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.language_rounded,
+                          color: AppTheme.successText,
+                          size: 18,
+                        ),
+                        SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'This category can be resolved remotely. No physical address is required.',
+                            style: TextStyle(
+                              color: AppTheme.successText,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w500,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
-            ),
-
-            const SizedBox(height: 20),
-          ],
-
-          // ================= LOCATION REQUIRED =================
-
-          if (needsLocation) ...[
-
-            Container(
-              padding: const EdgeInsets.all(14),
-
-              decoration: BoxDecoration(
-                color: Colors.orange.shade50,
-
-                borderRadius: BorderRadius.circular(12),
-
-                border: Border.all(
-                  color: Colors.orange.shade200,
-                ),
-              ),
-
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-
-                children: [
-
-                  Icon(
-                    Icons.location_on,
-                    color: Colors.orange,
-                  ),
-
-                  SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      'This type of help may require someone to visit you. Please provide a location.',
-
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            const Text(
-              'Location',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            TextField(
-              controller: locationController,
-
-              decoration: InputDecoration(
-                hintText: 'Example: Building A, Room 203',
-
-                prefixIcon: const Icon(
-                  Icons.location_on,
-                ),
-
-                filled: true,
-                fillColor: Colors.white,
-
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(15),
-                  borderSide: BorderSide.none,
-                ),
-              ),
-            ),
-          ],
-
-          // ================= REMOTE HELP =================
-
-          if (!needsLocation &&
-              selectedCategory != 'Item / Resource' &&
-              selectedCategory != 'Other') ...[
-
-            Container(
-              padding: const EdgeInsets.all(14),
-
-              decoration: BoxDecoration(
-                color: Colors.green.shade50,
-
-                borderRadius: BorderRadius.circular(12),
-
-                border: Border.all(
-                  color: Colors.green.shade200,
-                ),
-              ),
-
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-
-                children: [
-
-                  Icon(
-                    Icons.language,
-                    color: Colors.green,
-                  ),
-
-                  SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      'This request can be handled remotely. No location is required.',
-
-                      style: TextStyle(
-                        color: Colors.black87,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 30),
-
-          // ================= POST BUTTON =================
-
-          SizedBox(
-            height: 55,
-
-            child: ElevatedButton.icon(
-
-              onPressed: () async {
-
-                // ================= VALIDATION =================
-
-                if (titleController.text.trim().isEmpty ||
-                    descriptionController.text.trim().isEmpty) {
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please fill the title and description.',
-                      ),
-                    ),
-                  );
-
-                  return;
-                }
-
-                // Item / Resource and Other
-                // require location decision.
-                if ((selectedCategory == 'Item / Resource' ||
-                    selectedCategory == 'Other') &&
-                    customLocationRequired == null) {
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please select whether this help requires a location.',
-                      ),
-                    ),
-                  );
-
-                  return;
-                }
-
-                // Physical help requires location.
-                if (needsLocation &&
-                    locationController.text.trim().isEmpty) {
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please enter the location where help is required.',
-                      ),
-                    ),
-                  );
-
-                  return;
-                }
-
-                // ================= LOGIN CHECK =================
-
-                if (UserSession.userId == null) {
-
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Please login first.',
-                      ),
-                    ),
-                  );
-
-                  return;
-                }
-
-                // ================= SAVE REQUEST =================
-
-                await DatabaseHelper.saveRequest(
-
-                  UserSession.userId!,
-
-                  titleController.text.trim(),
-
-                  descriptionController.text.trim(),
-
-                  selectedCategory,
-
-                  needsLocation
-                      ? locationController.text.trim()
-                      : 'Remote - No location required',
-
-                  'Need Help',
-
-                  // Save image path if an image
-                  // has been selected.
-                  imagePath: selectedImage?.path,
-                );
-
-                // ================= SUCCESS =================
-
-                if (!mounted) return;
-
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Help request posted successfully!',
-                    ),
-                  ),
-                );
-
-                // Clear form
-                titleController.clear();
-                descriptionController.clear();
-                locationController.clear();
-
-                setState(() {
-
-                  selectedCategory = 'Household';
-
-                  customLocationRequired = null;
-
-                  selectedImage = null;
-                });
-              },
-
-              icon: const Icon(
-                Icons.send,
-              ),
-
-              label: const Text(
-                'POST REQUEST',
-
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
-
-                foregroundColor: Colors.white,
-
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15),
-                ),
-              ),
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 26),
+
+          // ================= SUBMIT BUTTON =================
+          ElevatedButton.icon(
+            onPressed: () async {
+              if (titleController.text.trim().isEmpty ||
+                  descriptionController.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please fill the title and description.'),
+                  ),
+                );
+                return;
+              }
+
+              if ((selectedCategory == 'Item / Resource' ||
+                  selectedCategory == 'Other') &&
+                  customLocationRequired == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Please select whether this help requires a location.',
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              if (needsLocation && locationController.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Please enter the location where help is required.',
+                    ),
+                  ),
+                );
+                return;
+              }
+
+              if (UserSession.userId == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Please login first.'),
+                  ),
+                );
+                return;
+              }
+
+              await DatabaseHelper.saveRequest(
+                UserSession.userId!,
+                titleController.text.trim(),
+                descriptionController.text.trim(),
+                selectedCategory,
+                needsLocation
+                    ? locationController.text.trim()
+                    : 'Remote - No location required',
+                'Need Help',
+                imagePath: selectedImage?.path,
+              );
+
+              if (!mounted) return;
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Help request posted successfully!'),
+                ),
+              );
+
+              titleController.clear();
+              descriptionController.clear();
+              locationController.clear();
+
+              setState(() {
+                selectedCategory = 'Household';
+                customLocationRequired = null;
+                selectedImage = null;
+              });
+            },
+            icon: const Icon(Icons.send_rounded, size: 18),
+            label: const Text('Submit Request'),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _locationModeOption({
+    required String label,
+    required IconData icon,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(11),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+        decoration: BoxDecoration(
+          color: isSelected ? AppTheme.primaryLight : AppTheme.background,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(
+            color: isSelected ? AppTheme.primary : AppTheme.border,
+            width: isSelected ? 1.5 : 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: isSelected ? AppTheme.primary : AppTheme.textSecondary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: isSelected ? AppTheme.primary : AppTheme.textPrimary,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import '../session/user_session.dart';
 import '../database/database_helper.dart';
+import '../session/user_session.dart';
+import '../theme/app_theme.dart';
 
 class HelperDetailsScreen extends StatefulWidget {
-
   final Map<String, dynamic> request;
 
   const HelperDetailsScreen({
@@ -12,15 +12,11 @@ class HelperDetailsScreen extends StatefulWidget {
   });
 
   @override
-  State<HelperDetailsScreen> createState() =>
-      _HelperDetailsScreenState();
+  State<HelperDetailsScreen> createState() => _HelperDetailsScreenState();
 }
 
-class _HelperDetailsScreenState
-    extends State<HelperDetailsScreen> {
-
-  final TextEditingController phoneController =
-  TextEditingController();
+class _HelperDetailsScreenState extends State<HelperDetailsScreen> {
+  final TextEditingController phoneController = TextEditingController();
 
   @override
   void dispose() {
@@ -28,27 +24,17 @@ class _HelperDetailsScreenState
     super.dispose();
   }
 
-  // ================= SUBMIT HELP OFFER =================
-
   Future<void> submitHelpOffer() async {
-
     if (phoneController.text.trim().isEmpty) {
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Please enter your phone number',
-          ),
+          content: Text('Please enter your phone number'),
         ),
       );
-
       return;
     }
 
-    // ================= SAVE HELP OFFER =================
-
-    final int? offerId =
-    await DatabaseHelper.createHelpOffer(
+    final int? offerId = await DatabaseHelper.createHelpOffer(
       widget.request['id'],
       UserSession.userId!,
       UserSession.userName ?? '',
@@ -56,12 +42,8 @@ class _HelperDetailsScreenState
       UserSession.userEmail ?? '',
     );
 
-    // ================= DUPLICATE CHECK =================
-
     if (offerId == null) {
-
       if (!mounted) return;
-
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -69,22 +51,12 @@ class _HelperDetailsScreenState
           ),
         ),
       );
-
       return;
     }
 
-    // ================= CREATE NOTIFICATION =================
-
-    final int requesterId =
-    widget.request['userId'];
-
-    final String requestTitle =
-        widget.request['title'] ??
-            'your request';
-
-    final String helperName =
-        UserSession.userName ??
-            'Someone';
+    final int requesterId = widget.request['userId'];
+    final String requestTitle = widget.request['title'] ?? 'your request';
+    final String helperName = UserSession.userName ?? 'Someone';
 
     await DatabaseHelper.createNotification(
       requesterId,
@@ -93,15 +65,11 @@ class _HelperDetailsScreenState
       offerId: offerId,
     );
 
-    // ================= SUCCESS =================
-
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text(
-          'Help offer sent successfully!',
-        ),
+        content: Text('Help offer sent successfully!'),
       ),
     );
 
@@ -110,178 +78,168 @@ class _HelperDetailsScreenState
 
   @override
   Widget build(BuildContext context) {
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
-
+      backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text(
-          'I Can Help',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+        title: const Text('Offer Assistance'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
+        ),
+      ),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(
+            top: BorderSide(color: AppTheme.border, width: 1),
           ),
         ),
-        backgroundColor: Colors.indigo,
-        foregroundColor: Colors.white,
-      ),
-
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-
-        children: [
-
-          CircleAvatar(
-            radius: 40,
-            backgroundColor: Colors.indigo.shade50,
-
-            child: const Icon(
-              Icons.volunteer_activism,
-              size: 45,
-              color: Colors.indigo,
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          const Text(
-            'Offer Your Help',
-            textAlign: TextAlign.center,
-
-            style: TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          Text(
-            'Enter your details so the requester '
-                'can contact you if they accept your help.',
-            textAlign: TextAlign.center,
-
-            style: TextStyle(
-              color: Colors.grey.shade600,
-              fontSize: 15,
-            ),
-          ),
-
-          const SizedBox(height: 25),
-
-          // ================= NAME =================
-
-          TextField(
-            controller: TextEditingController(
-              text: UserSession.userName ?? '',
-            ),
-            readOnly: true,
-
-            decoration: InputDecoration(
-              labelText: 'Full Name',
-
-              prefixIcon: const Icon(
-                Icons.person_outline,
-              ),
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius:
-                BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // ================= EMAIL =================
-
-          TextField(
-            controller: TextEditingController(
-              text: UserSession.userEmail ?? '',
-            ),
-            readOnly: true,
-
-            decoration: InputDecoration(
-              labelText: 'Email',
-
-              prefixIcon: const Icon(
-                Icons.email_outlined,
-              ),
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius:
-                BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // ================= PHONE =================
-
-          TextField(
-            controller: phoneController,
-
-            keyboardType:
-            TextInputType.phone,
-
-            decoration: InputDecoration(
-              labelText: 'Phone Number',
-              hintText: 'Enter your phone number',
-
-              prefixIcon: const Icon(
-                Icons.phone_outlined,
-              ),
-
-              filled: true,
-              fillColor: Colors.white,
-
-              border: OutlineInputBorder(
-                borderRadius:
-                BorderRadius.circular(15),
-                borderSide: BorderSide.none,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 30),
-
-          // ================= SUBMIT =================
-
-          SizedBox(
-            height: 55,
-
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
             child: ElevatedButton.icon(
               onPressed: submitHelpOffer,
-
-              icon: const Icon(
-                Icons.handshake,
-              ),
-
-              label: const Text(
-                'SUBMIT HELP OFFER',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
+              icon: const Icon(Icons.handshake_outlined, size: 20),
+              label: const Text('Send Help Offer'),
+            ),
+          ),
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
+        children: [
+          Center(
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                color: AppTheme.primaryLight,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: AppTheme.primary.withOpacity(0.25),
                 ),
               ),
-
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
-                foregroundColor: Colors.white,
-
-                shape: RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(15),
-                ),
+              child: const Icon(
+                Icons.volunteer_activism_outlined,
+                size: 32,
+                color: AppTheme.primary,
               ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          const Text(
+            'Confirm your contact details',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              letterSpacing: -0.4,
+            ),
+          ),
+
+          const SizedBox(height: 6),
+
+          const Text(
+            'Your contact information will only be shared if the requester accepts your offer.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppTheme.textSecondary,
+              fontSize: 14,
+              height: 1.4,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: AppTheme.surface,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Full name',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: TextEditingController(
+                    text: UserSession.userName ?? '',
+                  ),
+                  readOnly: true,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textSecondary,
+                  ),
+                  decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: AppTheme.background,
+                    prefixIcon: Icon(Icons.person_outline_rounded, size: 20),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                const Text(
+                  'Email address',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: TextEditingController(
+                    text: UserSession.userEmail ?? '',
+                  ),
+                  readOnly: true,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textSecondary,
+                  ),
+                  decoration: const InputDecoration(
+                    filled: true,
+                    fillColor: AppTheme.background,
+                    prefixIcon: Icon(Icons.mail_outline_rounded, size: 20),
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+
+                const Text(
+                  'Phone number',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: phoneController,
+                  keyboardType: TextInputType.phone,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    color: AppTheme.textPrimary,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: 'Enter your contact number',
+                    prefixIcon: Icon(Icons.phone_outlined, size: 20),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-
-import 'post_help_screen.dart';
-import 'my_activity_screen.dart';
-import 'login_screen.dart';
-import 'request_details_screen.dart';
-import 'notifications_screen.dart';
-
-import '../session/user_session.dart';
 import '../database/database_helper.dart';
+import '../session/user_session.dart';
+import '../theme/app_theme.dart';
+import 'login_screen.dart';
+import 'my_activity_screen.dart';
+import 'notifications_screen.dart';
+import 'post_help_screen.dart';
+import 'request_details_screen.dart';
+import 'terms_and_conditions_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,13 +19,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
-  late Future<List<Map<String, dynamic>>> requests;
-
+  late Future<List> requests;
   final searchController = TextEditingController();
-
   int unreadNotificationCount = 0;
 
-  // ================= ANIMATION =================
+  // ================= CATEGORY FILTER =================
+  String selectedCategory = 'All';
+
+  final List<String> filterCategories = [
+    'All',
+    'Household',
+    'Shopping',
+    'Repair',
+    'Transport',
+    'Study Help',
+    'Technical Help',
+    'Information',
+    'Item / Resource',
+    'Other',
+  ];
 
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
@@ -34,13 +47,11 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
 
-    // Animation Controller
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 650),
     );
 
-    // Fade Tween: 0.0 -> 1.0
     _fadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -51,9 +62,8 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
 
-    // Slide Tween: slightly below -> original position
     _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 0.12),
+      begin: const Offset(0, 0.08),
       end: Offset.zero,
     ).animate(
       CurvedAnimation(
@@ -62,7 +72,6 @@ class _HomeScreenState extends State<HomeScreen>
       ),
     );
 
-    // Start animation
     _animationController.forward();
 
     loadRequests();
@@ -81,12 +90,9 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> loadUnreadNotificationCount() async {
-    if (UserSession.userId == null) {
-      return;
-    }
+    if (UserSession.userId == null) return;
 
-    final count =
-    await DatabaseHelper.getUnreadNotificationCount(
+    final count = await DatabaseHelper.getUnreadNotificationCount(
       UserSession.userId!,
     );
 
@@ -104,10 +110,139 @@ class _HomeScreenState extends State<HomeScreen>
       });
     } else {
       setState(() {
-        requests =
-            DatabaseHelper.searchRequests(text);
+        requests = DatabaseHelper.searchRequests(text);
       });
     }
+  }
+
+  void openCategoryFilterSheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: AppTheme.border,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Filter by Category',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    if (selectedCategory != 'All')
+                      TextButton(
+                        onPressed: () {
+                          setState(() {
+                            selectedCategory = 'All';
+                          });
+                          Navigator.pop(context);
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppTheme.primary,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                        ),
+                        child: const Text(
+                          'Reset',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Show requests matching a specific category.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 10,
+                  children: filterCategories.map((category) {
+                    final bool isSelected = selectedCategory == category;
+                    return InkWell(
+                      onTap: () {
+                        setState(() {
+                          selectedCategory = category;
+                        });
+                        Navigator.pop(context);
+                      },
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 13,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppTheme.primary
+                              : AppTheme.background,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppTheme.primary
+                                : AppTheme.border,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _getCategoryIcon(category),
+                              size: 16,
+                              color: isSelected
+                                  ? Colors.white
+                                  : AppTheme.primary,
+                            ),
+                            const SizedBox(width: 7),
+                            Text(
+                              category,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isSelected
+                                    ? Colors.white
+                                    : AppTheme.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   void openPostHelp() {
@@ -127,8 +262,7 @@ class _HomeScreenState extends State<HomeScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-        const NotificationsScreen(),
+        builder: (context) => const NotificationsScreen(),
       ),
     ).then((_) {
       loadUnreadNotificationCount();
@@ -139,8 +273,20 @@ class _HomeScreenState extends State<HomeScreen>
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-        const MyActivityScreen(),
+        builder: (context) => const MyActivityScreen(),
+      ),
+    ).then((_) {
+      setState(() {
+        loadRequests();
+      });
+    });
+  }
+
+  void openTerms() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const TermsAndConditionsScreen(),
       ),
     );
   }
@@ -161,254 +307,300 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   Widget build(BuildContext context) {
-    final String userName =
-        UserSession.userName ?? 'Neighbor';
+    final String userName = UserSession.userName ?? 'Neighbor';
+    final bool isFilterActive = selectedCategory != 'All';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF6F7FB),
+      backgroundColor: AppTheme.background,
 
       // ================= APP BAR =================
-
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.indigo,
+        backgroundColor: AppTheme.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
-
         titleSpacing: 20,
-
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
+        ),
         title: Row(
           children: [
             Container(
-              width: 38,
-              height: 38,
+              width: 34,
+              height: 34,
+              padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFFE8EAF6),
-                borderRadius:
-                BorderRadius.circular(11),
+                color: AppTheme.primaryLight,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: AppTheme.primary.withOpacity(0.2),
+                ),
               ),
               child: const Icon(
-                Icons.people_alt_outlined,
-                color: Colors.indigo,
-                size: 23,
+                Icons.handshake_outlined,
+                color: AppTheme.primary,
+                size: 19,
               ),
             ),
-
             const SizedBox(width: 10),
-
             const Text(
-              'NeighborConnect',
+              'NeighBorConnect',
               style: TextStyle(
-                color: Colors.indigo,
-                fontSize: 19,
-                fontWeight: FontWeight.bold,
-                letterSpacing: -0.3,
+                color: AppTheme.textPrimary,
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.4,
               ),
             ),
           ],
         ),
-
         actions: [
           Stack(
+            alignment: Alignment.center,
             children: [
               IconButton(
                 icon: const Icon(
                   Icons.notifications_none_rounded,
-                  size: 27,
+                  color: AppTheme.textPrimary,
+                  size: 24,
                 ),
                 tooltip: 'Notifications',
                 onPressed: openNotifications,
               ),
-
               if (unreadNotificationCount > 0)
                 Positioned(
-                  right: 8,
-                  top: 7,
+                  right: 10,
+                  top: 10,
                   child: Container(
-                    width: 10,
-                    height: 10,
+                    width: 9,
+                    height: 9,
                     decoration: BoxDecoration(
-                      color: Colors.red,
+                      color: const Color(0xFFDC2626),
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white,
-                        width: 2,
-                      ),
+                      border: Border.all(color: Colors.white, width: 1.5),
                     ),
                   ),
                 ),
             ],
           ),
-
           IconButton(
             icon: const Icon(
               Icons.logout_rounded,
-              size: 23,
+              color: AppTheme.textSecondary,
+              size: 21,
             ),
-            tooltip: 'Logout',
+            tooltip: 'Sign out',
             onPressed: logout,
           ),
-
           const SizedBox(width: 8),
         ],
       ),
 
-      // ================= BOTTOM BUTTON =================
-
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(
-            20,
-            10,
-            20,
-            10,
+      // ================= BOTTOM DOCKED BAR =================
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(
+            top: BorderSide(color: AppTheme.border, width: 1),
           ),
-          color: const Color(0xFFF6F7FB),
-
-          child: SizedBox(
-            height: 55,
-
-            child: ElevatedButton.icon(
-              onPressed: openMyActivity,
-
-              icon: const Icon(
-                Icons.person_outline,
-              ),
-
-              label: const Text(
-                'MY ACTIVITY',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: openMyActivity,
+                    icon: const Icon(Icons.person_outline_rounded, size: 20),
+                    label: const Text('My Activity'),
+                  ),
                 ),
-              ),
-
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.indigo,
-                foregroundColor: Colors.white,
-                elevation: 2,
-
-                shape: RoundedRectangleBorder(
-                  borderRadius:
-                  BorderRadius.circular(15),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: openPostHelp,
+                    icon: const Icon(Icons.add_rounded, size: 20),
+                    label: const Text('Post Request'),
+                  ),
                 ),
-              ),
+              ],
             ),
           ),
         ),
       ),
 
       // ================= BODY =================
-
       body: RefreshIndicator(
+        color: AppTheme.primary,
         onRefresh: () async {
           setState(() {
             loadRequests();
           });
-
           await loadUnreadNotificationCount();
         },
-
         child: ListView(
-          padding: const EdgeInsets.all(20),
-
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
           children: [
-            // ================= WELCOME BANNER =================
-
+            // ================= WELCOME MESSAGE + TERMS LINK =================
             FadeTransition(
               opacity: _fadeAnimation,
-
               child: SlideTransition(
                 position: _slideAnimation,
-
-                child: Container(
-                  padding: const EdgeInsets.all(20),
-
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [
-                        Colors.indigo,
-                        Color(0xFF3949AB),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Welcome back, $userName',
+                            style: const TextStyle(
+                              color: AppTheme.textPrimary,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'Connect with trusted neighbors nearby to request assistance or lend a hand in your local community.',
+                            style: TextStyle(
+                              color: AppTheme.textSecondary,
+                              fontSize: 13.5,
+                              height: 1.45,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          const Divider(height: 1, color: AppTheme.border),
+                          const SizedBox(height: 11),
+                          InkWell(
+                            onTap: openTerms,
+                            borderRadius: BorderRadius.circular(6),
+                            child: const Row(
+                              children: [
+                                Icon(
+                                  Icons.verified_user_outlined,
+                                  size: 16,
+                                  color: AppTheme.primary,
+                                ),
+                                SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                    'Read Terms & Community Rules',
+                                    style: TextStyle(
+                                      color: AppTheme.primary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 16,
+                                  color: AppTheme.primary,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
 
-                    borderRadius:
-                    BorderRadius.circular(22),
+                    const SizedBox(height: 14),
 
-                    boxShadow: [
-                      BoxShadow(
-                        color:
-                        Colors.indigo.withOpacity(0.18),
-                        blurRadius: 12,
-                        offset: const Offset(0, 5),
-                      ),
-                    ],
-                  ),
+                    // ================= LIVE SUMMARY STRIP =================
+                    FutureBuilder<List>(
+                    future: requests,
+                    builder: (context, snapshot) {
+                      final list = snapshot.data ?? [];
+                      final openCount = list
+                          .where((r) => (r['status'] ?? 'OPEN') == 'OPEN')
+                          .length;
+                      final activeCount = list
+                          .where((r) => r['status'] == 'ACCEPTED')
+                          .length;
+                      final solvedCount = list
+                          .where((r) => r['status'] == 'HELP_ACQUIRED')
+                          .length;
 
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    children: [
-                      Text(
-                        'Hello, $userName 👋',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w500,
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 12,
                         ),
-                      ),
-
-                      const SizedBox(height: 8),
-
-                      const Text(
-                        'Let’s make our community\nstronger together.',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          height: 1.2,
-                          fontWeight: FontWeight.bold,
+                        decoration: BoxDecoration(
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.border),
                         ),
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      const Text(
-                        'Ask for help or lend a helping hand.',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 14,
+                        child: Row(
+                          children: [
+                            _statColumn(
+                              count: '$openCount',
+                              label: 'Open Needs',
+                              dotColor: const Color(0xFFD97706),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 28,
+                              color: AppTheme.border,
+                            ),
+                            _statColumn(
+                              count: '$activeCount',
+                              label: 'In Progress',
+                              dotColor: const Color(0xFF2563EB),
+                            ),
+                            Container(
+                              width: 1,
+                              height: 28,
+                              color: AppTheme.border,
+                            ),
+                            _statColumn(
+                              count: '$solvedCount',
+                              label: 'Resolved',
+                              dotColor: const Color(0xFF059669),
+                            ),
+                          ],
                         ),
-                      ),
-                    ],
-                  ),
+                      );
+                    },
+                    ),
+                  ],
                 ),
               ),
             ),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 20),
 
-            // ================= SEARCH =================
-
+            // ================= SEARCH BAR =================
             TextField(
               controller: searchController,
-              onChanged: searchRequests,
-
+              onChanged: (val) {
+                searchRequests(val);
+                setState(() {});
+              },
+              style: const TextStyle(
+                fontSize: 14.5,
+                color: AppTheme.textPrimary,
+              ),
               decoration: InputDecoration(
-                hintText: 'Search requests...',
-
+                hintText: 'Search by title, category, or keyword...',
                 prefixIcon: const Icon(
-                  Icons.search,
-                  color: Colors.indigo,
+                  Icons.search_rounded,
+                  color: AppTheme.textSecondary,
+                  size: 21,
                 ),
-
-                suffixIcon:
-                searchController.text.isNotEmpty
+                suffixIcon: searchController.text.isNotEmpty
                     ? IconButton(
-                  icon: const Icon(
-                    Icons.clear,
-                  ),
+                  icon: const Icon(Icons.close_rounded, size: 19),
                   onPressed: () {
                     searchController.clear();
                     searchRequests('');
@@ -416,820 +608,476 @@ class _HomeScreenState extends State<HomeScreen>
                   },
                 )
                     : null,
-
-                filled: true,
-                fillColor: Colors.white,
-
-                contentPadding:
-                const EdgeInsets.symmetric(
-                  vertical: 16,
-                ),
-
-                border: OutlineInputBorder(
-                  borderRadius:
-                  BorderRadius.circular(16),
-                  borderSide: BorderSide.none,
-                ),
               ),
             ),
 
-            const SizedBox(height: 22),
+            const SizedBox(height: 24),
 
-            // ================= NEED HELP =================
-
-            GestureDetector(
-              onTap: openPostHelp,
-
-              child: Container(
-                padding: const EdgeInsets.all(20),
-
-                decoration: BoxDecoration(
-                  color: Colors.indigo,
-                  borderRadius:
-                  BorderRadius.circular(20),
-
-                  boxShadow: [
-                    BoxShadow(
-                      color:
-                      Colors.indigo.withOpacity(0.18),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-
-                child: const Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 27,
-                      backgroundColor:
-                      Colors.white24,
-
-                      child: Icon(
-                        Icons.handshake_outlined,
-                        color: Colors.white,
-                        size: 30,
-                      ),
-                    ),
-
-                    SizedBox(width: 15),
-
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment:
-                        CrossAxisAlignment.start,
-
-                        children: [
-                          Text(
-                            'Need Help?',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight:
-                              FontWeight.bold,
-                            ),
-                          ),
-
-                          SizedBox(height: 5),
-
-                          Text(
-                            'Ask your neighbors for assistance',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    Icon(
-                      Icons.arrow_forward_ios,
-                      color: Colors.white70,
-                      size: 17,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 15),
-
-            // ================= COMMUNITY ACTIVITY =================
-
-            Container(
-              padding: const EdgeInsets.all(20),
-
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius:
-                BorderRadius.circular(20),
-
-                border: Border.all(
-                  color: Colors.grey.shade200,
-                ),
-
-                boxShadow: [
-                  BoxShadow(
-                    color:
-                    Colors.black.withOpacity(0.04),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 48,
-                        height: 48,
-
-                        decoration: BoxDecoration(
-                          color:
-                          const Color(0xFFE8EAF6),
-                          borderRadius:
-                          BorderRadius.circular(14),
-                        ),
-
-                        child: const Icon(
-                          Icons.people_alt_outlined,
-                          color: Colors.indigo,
-                          size: 27,
-                        ),
-                      ),
-
-                      const SizedBox(width: 14),
-
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-
-                          children: [
-                            Text(
-                              'Be a Good Neighbor',
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight:
-                                FontWeight.bold,
-                              ),
-                            ),
-
-                            SizedBox(height: 4),
-
-                            Text(
-                              'Small acts of help can make a big difference.',
-                              style: TextStyle(
-                                color: Colors.grey,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  Container(
-                    padding:
-                    const EdgeInsets.all(14),
-
-                    decoration: BoxDecoration(
-                      color:
-                      const Color(0xFFF6F7FB),
-                      borderRadius:
-                      BorderRadius.circular(14),
-                    ),
-
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor:
-                                Colors.indigo.shade100,
-
-                                child: const Icon(
-                                  Icons.edit_note,
-                                  color: Colors.indigo,
-                                  size: 20,
-                                ),
-                              ),
-
-                              const SizedBox(height: 7),
-
-                              const Text(
-                                'Post',
-                                style: TextStyle(
-                                  fontWeight:
-                                  FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        Icon(
-                          Icons.arrow_forward,
-                          color:
-                          Colors.grey.shade400,
-                          size: 18,
-                        ),
-
-                        Expanded(
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor:
-                                Colors.indigo.shade100,
-
-                                child: const Icon(
-                                  Icons.handshake_outlined,
-                                  color: Colors.indigo,
-                                  size: 20,
-                                ),
-                              ),
-
-                              const SizedBox(height: 7),
-
-                              const Text(
-                                'Connect',
-                                style: TextStyle(
-                                  fontWeight:
-                                  FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        Icon(
-                          Icons.arrow_forward,
-                          color:
-                          Colors.grey.shade400,
-                          size: 18,
-                        ),
-
-                        Expanded(
-                          child: Column(
-                            children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor:
-                                Colors.indigo.shade100,
-
-                                child: const Icon(
-                                  Icons.volunteer_activism,
-                                  color: Colors.indigo,
-                                  size: 20,
-                                ),
-                              ),
-
-                              const SizedBox(height: 7),
-
-                              const Text(
-                                'Help',
-                                style: TextStyle(
-                                  fontWeight:
-                                  FontWeight.bold,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            const SizedBox(height: 30),
-
-            // ================= RECENT REQUESTS HEADER =================
-
+            // ================= RECENT REQUESTS HEADER + FILTER =================
             Row(
               children: [
                 const Expanded(
                   child: Text(
                     'Recent Requests',
                     style: TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.textPrimary,
+                      letterSpacing: -0.3,
                     ),
                   ),
                 ),
-
-                Container(
-                  padding: const EdgeInsets.all(8),
-
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFE8EAF6),
-                    borderRadius:
-                    BorderRadius.circular(10),
-                  ),
-
-                  child: Icon(
-                    Icons.people_alt_outlined,
-                    color: Colors.indigo.shade400,
-                    size: 20,
+                Material(
+                  color: isFilterActive
+                      ? AppTheme.primaryLight
+                      : AppTheme.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(10),
+                    onTap: openCategoryFilterSheet,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isFilterActive
+                              ? AppTheme.primary
+                              : AppTheme.border,
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.tune_rounded,
+                            size: 16,
+                            color: isFilterActive
+                                ? AppTheme.primary
+                                : AppTheme.textPrimary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            isFilterActive ? selectedCategory : 'Filter',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: isFilterActive
+                                  ? AppTheme.primary
+                                  : AppTheme.textPrimary,
+                            ),
+                          ),
+                          if (isFilterActive) ...[
+                            const SizedBox(width: 6),
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  selectedCategory = 'All';
+                                });
+                              },
+                              child: const Icon(
+                                Icons.close_rounded,
+                                size: 15,
+                                color: AppTheme.primary,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(height: 14),
 
-            // ================= REQUEST LIST =================
-
-            FutureBuilder<
-                List<Map<String, dynamic>>>(
-              future: requests,
-
-              builder:
-                  (context, snapshot) {
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-                  return const Center(
-                    child: Padding(
-                      padding:
-                      EdgeInsets.all(20),
-
-                      child:
-                      CircularProgressIndicator(),
+            // ================= NEIGHBORS' REQUEST LIST =================
+            FutureBuilder<List>(
+            future: requests,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AppTheme.primary,
+                      strokeWidth: 2.5,
                     ),
-                  );
-                }
+                  ),
+                );
+              }
 
-                if (snapshot.hasError) {
-                  return Container(
-                    padding:
-                    const EdgeInsets.all(16),
-
-                    decoration:
-                    BoxDecoration(
-                      color: Colors.white,
-                      borderRadius:
-                      BorderRadius.circular(15),
+              if (snapshot.hasError) {
+                return Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.dangerBg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'Unable to load requests. Please try again.',
+                    style: TextStyle(
+                      color: AppTheme.dangerText,
+                      fontWeight: FontWeight.w500,
                     ),
+                  ),
+                );
+              }
 
-                    child: const Text(
-                      'Unable to load requests.',
-                      style: TextStyle(
-                        color: Colors.red,
-                      ),
-                    ),
-                  );
-                }
+              final allData = snapshot.data ?? [];
 
-                final data =
-                    snapshot.data ?? [];
+              // Exclude current user's requests (viewable in My Activity)
+              // and apply active category filter
+              final neighborRequests = allData.where((r) {
+                final bool isOtherUser =
+                    UserSession.userId == null ||
+                        r['userId'] != UserSession.userId;
+                final bool matchesCategory =
+                    selectedCategory == 'All' ||
+                        (r['category'] ?? 'Other') == selectedCategory;
+                return isOtherUser && matchesCategory;
+              }).toList();
 
-                if (data.isEmpty) {
-                  return Container(
-                    padding:
-                    const EdgeInsets.all(25),
-
-                    decoration:
-                    BoxDecoration(
-                      color: Colors.white,
-                      borderRadius:
-                      BorderRadius.circular(18),
-
-                      border: Border.all(
-                        color: Colors.grey.shade200,
-                      ),
-                    ),
-
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 65,
-                          height: 65,
-
-                          decoration: BoxDecoration(
-                            color:
-                            const Color(0xFFF0F1F8),
-                            shape: BoxShape.circle,
-                          ),
-
-                          child: Icon(
-                            Icons.inbox_outlined,
-                            size: 34,
-                            color:
-                            Colors.grey.shade400,
-                          ),
+              if (neighborRequests.isEmpty) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 36,
+                    horizontal: 24,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppTheme.border),
+                  ),
+                  child: Column(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          color: AppTheme.background,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: AppTheme.border),
                         ),
-
-                        const SizedBox(height: 12),
-
-                        const Text(
-                          'No matching requests found.',
-                          textAlign:
-                          TextAlign.center,
-
-                          style: TextStyle(
-                            color: Colors.grey,
-                            fontSize: 14,
-                            fontWeight:
-                            FontWeight.w500,
-                          ),
+                        child: const Icon(
+                          Icons.inbox_outlined,
+                          size: 26,
+                          color: AppTheme.textSecondary,
                         ),
-
-                        const SizedBox(height: 5),
-
-                        Text(
-                          'Community requests will appear here.',
-                          textAlign:
-                          TextAlign.center,
-
-                          style: TextStyle(
-                            color:
-                            Colors.grey.shade400,
-                            fontSize: 12,
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        isFilterActive
+                            ? 'No neighbor requests in "$selectedCategory"'
+                            : 'No neighbor requests found',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppTheme.textPrimary,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        isFilterActive
+                            ? 'Try selecting a different category or reset the filter.'
+                            : 'Requests posted by your neighbors will appear here.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                      if (isFilterActive) ...[
+                        const SizedBox(height: 14),
+                        TextButton(
+                          onPressed: () {
+                            setState(() {
+                              selectedCategory = 'All';
+                            });
+                          },
+                          child: const Text(
+                            'Show All Categories',
+                            style: TextStyle(
+                              color: AppTheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ],
-                    ),
-                  );
-                }
-
-                return Column(
-                  children: [
-                    ...data.map(
-                          (request) =>
-                          requestCard(request),
-                    ),
-                  ],
+                    ],
+                  ),
                 );
-              },
-            ),
+              }
 
-            const SizedBox(height: 20),
+              return Column(
+                children: neighborRequests
+                    .map((request) => requestCard(request))
+                    .toList(),
+              );
+            },
+            ),
           ],
         ),
       ),
     );
   }
 
-  // ================= REQUEST CARD =================
+  // ================= STAT COLUMN HELPER =================
+  Widget _statColumn({
+    required String count,
+    required String label,
+    required Color dotColor,
+  }) {
+    return Expanded(
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: dotColor,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                count,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppTheme.textPrimary,
+                  letterSpacing: -0.3,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w500,
+              color: AppTheme.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-  Widget requestCard(
-      Map<String, dynamic> request) {
-    final bool isOwner =
-        UserSession.userId != null &&
-            request['userId'] ==
-                UserSession.userId;
-
-    final bool isAcceptedHelper =
-        UserSession.userId != null &&
-            request['acceptedHelperId'] ==
-                UserSession.userId;
-
-    final String title =
-        request['title'] ?? 'Untitled';
-
-    final String category =
-        request['category'] ?? 'Other';
-
-    final String status =
-        request['status'] ?? 'OPEN';
-
-    final bool canSeeLocation =
-        isOwner || isAcceptedHelper;
-
-    final String location =
-        request['location'] ??
-            'Unknown location';
-
-    // ================= CATEGORY ICON =================
-
-    IconData categoryIcon;
-
+  // ================= CATEGORY ICON HELPER =================
+  IconData _getCategoryIcon(String category) {
     switch (category) {
+      case 'All':
+        return Icons.apps_rounded;
       case 'Household':
-        categoryIcon = Icons.home_outlined;
-        break;
-
+        return Icons.home_outlined;
       case 'Shopping':
-        categoryIcon =
-            Icons.shopping_bag_outlined;
-        break;
-
+        return Icons.shopping_bag_outlined;
       case 'Repair':
-        categoryIcon = Icons.build_outlined;
-        break;
-
+        return Icons.build_outlined;
       case 'Transport':
-        categoryIcon =
-            Icons.directions_car_outlined;
-        break;
-
+        return Icons.directions_car_outlined;
       case 'Study Help':
-        categoryIcon =
-            Icons.menu_book_outlined;
-        break;
-
+        return Icons.menu_book_outlined;
       case 'Technical Help':
-        categoryIcon =
-            Icons.computer_outlined;
-        break;
-
+        return Icons.computer_outlined;
       case 'Information':
-        categoryIcon =
-            Icons.info_outline;
-        break;
-
+        return Icons.info_outline;
       case 'Item / Resource':
-        categoryIcon =
-            Icons.inventory_2_outlined;
-        break;
-
+        return Icons.inventory_2_outlined;
       default:
-        categoryIcon =
-            Icons.help_outline;
+        return Icons.help_outline;
     }
+  }
 
-    // ================= STATUS DESIGN =================
+  // ================= REQUEST CARD =================
+  Widget requestCard(Map<String, dynamic> request) {
+    final bool isOwner =
+        UserSession.userId != null && request['userId'] == UserSession.userId;
 
-    Color statusColor;
-    IconData statusIcon;
+    final bool isAcceptedHelper = UserSession.userId != null &&
+        request['acceptedHelperId'] == UserSession.userId;
+
+    final String title = request['title'] ?? 'Untitled';
+    final String category = request['category'] ?? 'Other';
+    final String status = request['status'] ?? 'OPEN';
+    final bool canSeeLocation = isOwner || isAcceptedHelper;
+    final String location = request['location'] ?? 'Unknown location';
+
+    final IconData categoryIcon = _getCategoryIcon(category);
+
+    Color statusBg;
+    Color statusTextCol;
     String statusText;
 
     switch (status) {
       case 'ACCEPTED':
-        statusColor = Colors.blue;
-        statusIcon =
-            Icons.check_circle_outline;
-        statusText = 'ACCEPTED';
+        statusBg = AppTheme.infoBg;
+        statusTextCol = AppTheme.infoText;
+        statusText = 'Accepted';
         break;
-
       case 'HELP_ACQUIRED':
-        statusColor = Colors.green;
-        statusIcon = Icons.task_alt;
-        statusText = 'HELP ACQUIRED';
+        statusBg = AppTheme.successBg;
+        statusTextCol = AppTheme.successText;
+        statusText = 'Completed';
         break;
-
       default:
-        statusColor = Colors.orange;
-        statusIcon = Icons.access_time;
-        statusText = 'OPEN';
+        statusBg = AppTheme.warningBg;
+        statusTextCol = AppTheme.warningText;
+        statusText = 'Open';
     }
 
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) =>
-                RequestDetailsScreen(
-                  request: request,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => RequestDetailsScreen(request: request),
+              ),
+            ).then((_) {
+              setState(() {
+                loadRequests();
+              });
+            });
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppTheme.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top Metadata Row: Category Chip + Status Pill
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 9,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.background,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppTheme.border),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            categoryIcon,
+                            size: 14,
+                            color: AppTheme.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            category,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: statusBg,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        statusText,
+                        style: TextStyle(
+                          color: statusTextCol,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-          ),
-        );
-      },
 
-      child: Container(
-        margin:
-        const EdgeInsets.only(bottom: 14),
+                const SizedBox(height: 12),
 
-        padding:
-        const EdgeInsets.all(16),
-
-        decoration: BoxDecoration(
-          color: Colors.white,
-
-          borderRadius:
-          BorderRadius.circular(19),
-
-          border: Border.all(
-            color: Colors.grey.shade200,
-          ),
-
-          boxShadow: [
-            BoxShadow(
-              color:
-              Colors.black.withOpacity(0.035),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-
-        child: Row(
-          crossAxisAlignment:
-          CrossAxisAlignment.start,
-
-          children: [
-            // ================= ICON =================
-
-            Container(
-              width: 52,
-              height: 52,
-
-              decoration: BoxDecoration(
-                color:
-                const Color(0xFFE8EAF6),
-                borderRadius:
-                BorderRadius.circular(15),
-              ),
-
-              child: Icon(
-                categoryIcon,
-                color: Colors.indigo,
-                size: 26,
-              ),
-            ),
-
-            const SizedBox(width: 14),
-
-            // ================= CONTENT =================
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-
-                children: [
-                  // TITLE + STATUS
-
-                  Row(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          maxLines: 2,
-                          overflow:
-                          TextOverflow.ellipsis,
-
-                          style: const TextStyle(
-                            fontWeight:
-                            FontWeight.bold,
-                            fontSize: 16,
-                            height: 1.25,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Container(
-                        padding:
-                        const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-
-                        decoration: BoxDecoration(
-                          color: statusColor
-                              .withOpacity(0.10),
-
-                          borderRadius:
-                          BorderRadius.circular(20),
-                        ),
-
-                        child: Row(
-                          mainAxisSize:
-                          MainAxisSize.min,
-
-                          children: [
-                            Icon(
-                              statusIcon,
-                              color:
-                              statusColor,
-                              size: 13,
-                            ),
-
-                            const SizedBox(width: 4),
-
-                            Text(
-                              statusText,
-                              style: TextStyle(
-                                color:
-                                statusColor,
-                                fontSize: 9,
-                                fontWeight:
-                                FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
+                // Request Title
+                Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                    color: AppTheme.textPrimary,
+                    height: 1.3,
                   ),
+                ),
 
-                  const SizedBox(height: 9),
+                const SizedBox(height: 12),
+                const Divider(height: 1, color: AppTheme.border),
+                const SizedBox(height: 10),
 
-                  // CATEGORY
-
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.category_outlined,
-                        color:
-                        Colors.grey.shade500,
-                        size: 15,
-                      ),
-
-                      const SizedBox(width: 5),
-
-                      Expanded(
-                        child: Text(
-                          category,
-                          maxLines: 1,
-                          overflow:
-                          TextOverflow.ellipsis,
-
-                          style: TextStyle(
-                            color:
-                            Colors.grey.shade600,
-                            fontSize: 12,
-                            fontWeight:
-                            FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-
-                  const SizedBox(height: 7),
-
-                  // LOCATION / PRIVACY
-
-                  Row(
-                    children: [
-                      Icon(
+                // Footer Row: Location / Privacy + Chevron
+                Row(
+                  children: [
+                    Icon(
+                      canSeeLocation
+                          ? Icons.location_on_outlined
+                          : Icons.lock_outline_rounded,
+                      color: canSeeLocation
+                          ? AppTheme.textSecondary
+                          : AppTheme.warningText,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
                         canSeeLocation
-                            ? Icons.location_on_outlined
-                            : Icons.lock_outline,
-                        color: canSeeLocation
-                            ? Colors.grey.shade600
-                            : Colors.orange.shade700,
-                        size: 15,
-                      ),
-
-                      const SizedBox(width: 5),
-
-                      Expanded(
-                        child: Text(
-                          canSeeLocation
-                              ? location
-                              : 'Location hidden for privacy',
-                          maxLines: 1,
-                          overflow:
-                          TextOverflow.ellipsis,
-
-                          style: TextStyle(
-                            color: canSeeLocation
-                                ? Colors.grey.shade600
-                                : Colors.orange.shade700,
-
-                            fontSize: 12,
-
-                            fontWeight: canSeeLocation
-                                ? FontWeight.normal
-                                : FontWeight.w600,
-                          ),
+                            ? location
+                            : 'Location visible after acceptance',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: canSeeLocation
+                              ? AppTheme.textSecondary
+                              : AppTheme.warningText,
+                          fontSize: 12.5,
+                          fontWeight: canSeeLocation
+                              ? FontWeight.w400
+                              : FontWeight.w500,
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AppTheme.textMuted,
+                    ),
+                  ],
+                ),
+              ],
             ),
-
-            const SizedBox(width: 7),
-
-            // ================= ARROW =================
-
-            Padding(
-              padding:
-              const EdgeInsets.only(top: 18),
-
-              child: Icon(
-                Icons.chevron_right_rounded,
-                size: 24,
-                color: Colors.grey.shade400,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

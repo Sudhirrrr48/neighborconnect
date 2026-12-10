@@ -1,9 +1,8 @@
 import 'dart:io';
-
 import 'package:flutter/material.dart';
-
 import '../database/database_helper.dart';
 import '../session/user_session.dart';
+import '../theme/app_theme.dart';
 import 'helper_details_screen.dart';
 
 class RequestDetailsScreen extends StatelessWidget {
@@ -14,802 +13,749 @@ class RequestDetailsScreen extends StatelessWidget {
     required this.request,
   });
 
-  @override
-  Widget build(BuildContext context) {
+  // ================= DOWNLOAD IMAGE HELPER =================
+  Future<void> _downloadImage(BuildContext context, String sourcePath) async {
+    try {
+      final sourceFile = File(sourcePath);
+      if (!await sourceFile.exists()) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Original image file could not be found.'),
+          ),
+        );
+        return;
+      }
 
-    final bool isNeedHelp =
-        request['type'] == 'Need Help';
+      // Extract extension or default to .jpg
+      final ext = sourcePath.contains('.')
+          ? '.${sourcePath.split('.').last}'
+          : '.jpg';
+      final fileName =
+          'NeighborConnect_${DateTime.now().millisecondsSinceEpoch}$ext';
 
-    final bool isOwner =
-        UserSession.userId != null &&
-            request['userId'] == UserSession.userId;
+      Directory? targetDir;
 
-    final bool isAcceptedHelper =
-        UserSession.userId != null &&
-            request['acceptedHelperId'] ==
-                UserSession.userId;
+      if (Platform.isAndroid) {
+        final publicDownloadDir = Directory('/storage/emulated/0/Download');
+        if (await publicDownloadDir.exists()) {
+          targetDir = publicDownloadDir;
+        }
+      }
 
-    final bool isOpen =
-        request['status'] == 'OPEN';
+      // Fallback to system temp/documents parent directory if needed
+      targetDir ??= Directory.systemTemp;
 
-    final String? imagePath =
-    request['imagePath'];
+      final savedPath = '${targetDir.path}/$fileName';
+      await sourceFile.copy(savedPath);
 
-    final bool hasImage =
-        imagePath != null &&
-            imagePath.isNotEmpty;
-
-    final int requestId =
-    request['id'];
-
-    return Scaffold(
-      backgroundColor:
-      const Color(0xFFF6F7FB),
-
-      appBar: AppBar(
-        title: const Text(
-          'Request Details',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            Platform.isAndroid
+                ? 'Image saved to Downloads ($fileName)'
+                : 'Image saved: $fileName',
           ),
         ),
-
-        backgroundColor:
-        Colors.indigo,
-
-        foregroundColor:
-        Colors.white,
-      ),
-
-      body: ListView(
-        padding:
-        const EdgeInsets.all(20),
-
-        children: [
-
-          // ================= TITLE =================
-
-          Text(
-            request['title'] ?? 'No title',
-
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight:
-              FontWeight.bold,
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          // ================= CATEGORY =================
-
-          Container(
-            padding:
-            const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 8,
-            ),
-
-            decoration:
-            BoxDecoration(
-              color:
-              Colors.indigo.shade50,
-
-              borderRadius:
-              BorderRadius.circular(20),
-            ),
-
-            child: Row(
-              mainAxisSize:
-              MainAxisSize.min,
-
-              children: [
-
-                const Icon(
-                  Icons.category_outlined,
-                  size: 18,
-                  color: Colors.indigo,
-                ),
-
-                const SizedBox(width: 7),
-
-                Text(
-                  request['category'] ??
-                      'Other',
-
-                  style:
-                  const TextStyle(
-                    color: Colors.indigo,
-                    fontWeight:
-                    FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-
-          // ================= DESCRIPTION =================
-
-          _detailCard(
-            title: 'Description',
-            icon: Icons.description_outlined,
-
-            child: Text(
-              request['description'] ??
-                  'No description provided.',
-
-              style: const TextStyle(
-                fontSize: 15,
-                height: 1.5,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // ================= IMAGE =================
-
-          if (hasImage) ...[
-
-            _detailCard(
-              title: 'Attached Image',
-              icon: Icons.image_outlined,
-
-              child: ClipRRect(
-                borderRadius:
-                BorderRadius.circular(12),
-
-                child: Image.file(
-                  File(imagePath!),
-
-                  width:
-                  double.infinity,
-
-                  height: 250,
-
-                  fit: BoxFit.contain,
-
-                  errorBuilder:
-                      (
-                      context,
-                      error,
-                      stackTrace,
-                      ) {
-
-                    return Container(
-                      height: 200,
-
-                      alignment:
-                      Alignment.center,
-
-                      decoration:
-                      BoxDecoration(
-                        color:
-                        Colors.grey.shade100,
-
-                        borderRadius:
-                        BorderRadius.circular(
-                          12,
-                        ),
-                      ),
-
-                      child: const Column(
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-
-                        children: [
-
-                          Icon(
-                            Icons
-                                .broken_image_outlined,
-                            size: 45,
-                            color:
-                            Colors.grey,
-                          ),
-
-                          SizedBox(
-                            height: 10,
-                          ),
-
-                          Text(
-                            'Image could not be loaded.',
-                            style:
-                            TextStyle(
-                              color:
-                              Colors.grey,
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 15),
-          ],
-
-          // ================= LOCATION =================
-
-          _detailCard(
-            title: 'Location',
-            icon:
-            Icons.location_on_outlined,
-
-            child: Text(
-              isOwner ||
-                  isAcceptedHelper
-                  ? request['location'] ??
-                  'No location'
-                  : '🔒 Location hidden\n\n'
-                  'The location will be available after the requester accepts your help offer.',
-
-              style: TextStyle(
-                fontSize: 15,
-
-                height: 1.5,
-
-                color:
-                isOwner ||
-                    isAcceptedHelper
-                    ? Colors.black87
-                    : Colors.grey.shade700,
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // ================= STATUS =================
-
-          _detailCard(
-            title: 'Status',
-            icon:
-            Icons.info_outline,
-
-            child: Row(
-              children: [
-
-                Container(
-                  padding:
-                  const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-
-                  decoration:
-                  BoxDecoration(
-                    color:
-                    _getStatusColor(
-                      request['status'],
-                    ).withOpacity(
-                      0.12,
-                    ),
-
-                    borderRadius:
-                    BorderRadius.circular(
-                      20,
-                    ),
-                  ),
-
-                  child: Text(
-                    request['status'] ??
-                        'OPEN',
-
-                    style:
-                    TextStyle(
-                      color:
-                      _getStatusColor(
-                        request['status'],
-                      ),
-
-                      fontWeight:
-                      FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 15),
-
-          // ================= REQUESTER CONTACT =================
-          //
-          // Only the accepted helper can see
-          // the requester's contact details.
-
-          if (isAcceptedHelper &&
-              request['status'] == 'ACCEPTED')
-
-            FutureBuilder<Map<String, dynamic>?>(
-              future:
-              DatabaseHelper.getUserById(
-                request['userId'],
-              ),
-
-              builder:
-                  (context, snapshot) {
-
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-
-                  return _detailCard(
-                    title: 'Requester Contact',
-                    icon:
-                    Icons.person_outline,
-
-                    child: const Center(
-                      child:
-                      CircularProgressIndicator(),
-                    ),
-                  );
-                }
-
-                final requester =
-                    snapshot.data;
-
-                if (requester == null) {
-
-                  return _detailCard(
-                    title: 'Requester Contact',
-                    icon:
-                    Icons.person_outline,
-
-                    child: const Text(
-                      'Requester contact details are unavailable.',
-                    ),
-                  );
-                }
-
-                return _detailCard(
-                  title: 'Requester Contact',
-                  icon:
-                  Icons.person_outline,
-
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    children: [
-
-                      _contactRow(
-                        Icons.person,
-                        'Name',
-                        requester['name'] ??
-                            'Not available',
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _contactRow(
-                        Icons.email_outlined,
-                        'Email',
-                        requester['email'] ??
-                            'Not available',
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Container(
-                        padding:
-                        const EdgeInsets.all(10),
-
-                        decoration:
-                        BoxDecoration(
-                          color:
-                          Colors.blue.shade50,
-
-                          borderRadius:
-                          BorderRadius.circular(
-                            10,
-                          ),
-                        ),
-
-                        child: const Row(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-
-                          children: [
-
-                            Icon(
-                              Icons.info_outline,
-                              size: 18,
-                              color: Colors.blue,
-                            ),
-
-                            SizedBox(width: 8),
-
-                            Expanded(
-                              child: Text(
-                                'Above are the details of Requester.',
-                                style: TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-
-          // ================= HELPER CONTACT =================
-          //
-          // The requester can see the accepted
-          // helper's contact details.
-
-          if (isOwner &&
-              request['status'] == 'ACCEPTED')
-
-            FutureBuilder<Map<String, dynamic>?>(
-              future:
-              DatabaseHelper.getAcceptedHelpOffer(
-                requestId,
-              ),
-
-              builder:
-                  (context, snapshot) {
-
-                if (snapshot.connectionState ==
-                    ConnectionState.waiting) {
-
-                  return _detailCard(
-                    title: 'Helper Contact',
-                    icon:
-                    Icons.volunteer_activism,
-
-                    child: const Center(
-                      child:
-                      CircularProgressIndicator(),
-                    ),
-                  );
-                }
-
-                final offer =
-                    snapshot.data;
-
-                if (offer == null) {
-
-                  return _detailCard(
-                    title: 'Helper Contact',
-                    icon:
-                    Icons.volunteer_activism,
-
-                    child: const Text(
-                      'Accepted helper contact details are unavailable.',
-                    ),
-                  );
-                }
-
-                return _detailCard(
-                  title: 'Helper Contact',
-                  icon:
-                  Icons.volunteer_activism,
-
-                  child: Column(
-                    crossAxisAlignment:
-                    CrossAxisAlignment.start,
-
-                    children: [
-
-                      _contactRow(
-                        Icons.person,
-                        'Name',
-                        offer['helperName'] ??
-                            'Not available',
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _contactRow(
-                        Icons.phone_outlined,
-                        'Phone',
-                        offer['helperPhone'] ??
-                            'Not available',
-                      ),
-
-                      const SizedBox(height: 12),
-
-                      _contactRow(
-                        Icons.email_outlined,
-                        'Email',
-                        offer['helperEmail'] ??
-                            'Not available',
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Container(
-                        padding:
-                        const EdgeInsets.all(10),
-
-                        decoration:
-                        BoxDecoration(
-                          color:
-                          Colors.green.shade50,
-
-                          borderRadius:
-                          BorderRadius.circular(
-                            10,
-                          ),
-                        ),
-
-                        child: const Row(
-                          crossAxisAlignment:
-                          CrossAxisAlignment.start,
-
-                          children: [
-
-                            Icon(
-                              Icons.check_circle_outline,
-                              size: 18,
-                              color: Colors.green,
-                            ),
-
-                            SizedBox(width: 8),
-
-                            Expanded(
-                              child: Text(
-                                'This helper has been accepted for your request.',
-                                style: TextStyle(
-                                  color: Colors.black87,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-
-          const SizedBox(height: 25),
-
-          // ================= I CAN HELP =================
-
-          if (!isOwner &&
-              isNeedHelp &&
-              isOpen)
-
-            SizedBox(
-              height: 55,
-
-              child:
-              ElevatedButton.icon(
-
-                onPressed: () {
-
-                  Navigator.push(
-                    context,
-
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          HelperDetailsScreen(
-                            request: request,
-                          ),
-                    ),
-                  );
-                },
-
-                icon: const Icon(
-                  Icons.volunteer_activism,
-                ),
-
-                label: const Text(
-                  'I CAN HELP',
-
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight:
-                    FontWeight.bold,
-                  ),
-                ),
-
-                style:
-                ElevatedButton.styleFrom(
-                  backgroundColor:
-                  Colors.indigo,
-
-                  foregroundColor:
-                  Colors.white,
-
-                  shape:
-                  RoundedRectangleBorder(
-                    borderRadius:
-                    BorderRadius.circular(
-                      15,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-
-          // ================= ACCEPTED MESSAGE =================
-
-          if (request['status'] ==
-              'ACCEPTED' &&
-              isAcceptedHelper)
-
-            Container(
-              margin:
-              const EdgeInsets.only(
-                top: 15,
-              ),
-
-              padding:
-              const EdgeInsets.all(
-                16,
-              ),
-
-              decoration:
-              BoxDecoration(
-                color:
-                Colors.green.shade50,
-
-                borderRadius:
-                BorderRadius.circular(
-                  15,
-                ),
-
-                border:
-                Border.all(
-                  color:
-                  Colors.green.shade200,
-                ),
-              ),
-
-              child: const Row(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-
-                children: [
-
-                  Icon(
-                    Icons.check_circle,
-                    color: Colors.green,
-                  ),
-
-                  SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      'Your help offer was accepted. The requester will contact you shortly.',
-                      style: TextStyle(
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          // ================= HELP ACQUIRED MESSAGE =================
-
-          if (request['status'] ==
-              'HELP_ACQUIRED' &&
-              isAcceptedHelper)
-
-            Container(
-              margin:
-              const EdgeInsets.only(
-                top: 15,
-              ),
-
-              padding:
-              const EdgeInsets.all(
-                16,
-              ),
-
-              decoration:
-              BoxDecoration(
-                color:
-                Colors.blue.shade50,
-
-                borderRadius:
-                BorderRadius.circular(
-                  15,
-                ),
-
-                border:
-                Border.all(
-                  color:
-                  Colors.blue.shade200,
-                ),
-              ),
-
-              child: const Row(
-                crossAxisAlignment:
-                CrossAxisAlignment.start,
-
-                children: [
-
-                  Icon(
-                    Icons.handshake,
-                    color: Colors.blue,
-                  ),
-
-                  SizedBox(width: 10),
-
-                  Expanded(
-                    child: Text(
-                      'The requester has marked the help as acquired.',
-                      style: TextStyle(
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-          const SizedBox(height: 20),
-        ],
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Unable to download image. Please check storage permissions.'),
+        ),
+      );
+    }
+  }
+
+  // ================= OPEN FULL SCREEN VIEWER =================
+  void _openFullScreenImage(BuildContext context, String imagePath) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _FullScreenImageViewer(
+          imagePath: imagePath,
+          onDownload: () => _downloadImage(context, imagePath),
+        ),
       ),
     );
   }
 
-  // ================= CONTACT ROW =================
+  @override
+  Widget build(BuildContext context) {
+    final bool isNeedHelp = request['type'] == 'Need Help';
 
-  Widget _contactRow(
-      IconData icon,
-      String label,
-      String value,
-      ) {
+    final bool isOwner =
+        UserSession.userId != null && request['userId'] == UserSession.userId;
 
-    return Row(
-      crossAxisAlignment:
-      CrossAxisAlignment.start,
+    final bool isAcceptedHelper = UserSession.userId != null &&
+        request['acceptedHelperId'] == UserSession.userId;
 
-      children: [
+    final bool isOpen = request['status'] == 'OPEN';
 
-        Icon(
-          icon,
-          size: 21,
-          color: Colors.indigo,
+    final String? imagePath = request['imagePath'];
+    final bool hasImage = imagePath != null && imagePath.isNotEmpty;
+
+    final int requestId = request['id'];
+    final String status = request['status'] ?? 'OPEN';
+
+    final statusStyle = _getStatusStyle(status);
+
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      appBar: AppBar(
+        title: const Text('Request Details'),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: AppTheme.border, height: 1),
         ),
+      ),
 
-        const SizedBox(width: 12),
+      // ================= DOCKED ACTION BAR =================
+      bottomNavigationBar: (!isOwner && isNeedHelp && isOpen)
+          ? Container(
+        decoration: const BoxDecoration(
+          color: AppTheme.surface,
+          border: Border(
+            top: BorderSide(color: AppTheme.border, width: 1),
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => HelperDetailsScreen(request: request),
+                  ),
+                );
+              },
+              icon: const Icon(Icons.volunteer_activism_outlined, size: 20),
+              label: const Text('Offer to Help'),
+            ),
+          ),
+        ),
+      )
+          : null,
 
-        Expanded(
-          child: Column(
-            crossAxisAlignment:
-            CrossAxisAlignment.start,
-
+      body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          children: [
+      // ================= HEADER CARD =================
+      Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Category & Status Row
+          Row(
             children: [
-
-              Text(
-                label,
-
-                style:
-                const TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey,
-                  fontWeight:
-                  FontWeight.w500,
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryLight,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: AppTheme.primary.withOpacity(0.2),
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.category_outlined,
+                      size: 14,
+                      color: AppTheme.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      request['category'] ?? 'Other',
+                      style: const TextStyle(
+                        color: AppTheme.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
               ),
+              const Spacer(),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: statusStyle.bg,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  statusStyle.label,
+                  style: TextStyle(
+                    color: statusStyle.fg,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
 
+          const SizedBox(height: 16),
+
+          // Title
+          Text(
+            request['title'] ?? 'No title',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textPrimary,
+              height: 1.25,
+              letterSpacing: -0.4,
+            ),
+          ),
+
+          const SizedBox(height: 16),
+          const Divider(height: 1, color: AppTheme.border),
+          const SizedBox(height: 14),
+
+          // Description Section
+          const Text(
+            'DESCRIPTION',
+            style: TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.textMuted,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            request['description'] ?? 'No description provided.',
+            style: const TextStyle(
+              fontSize: 15,
+              height: 1.55,
+              color: AppTheme.textPrimary,
+            ),
+          ),
+        ],
+      ),
+    ),
+
+    const SizedBox(height: 16),
+
+    // ================= ATTACHED IMAGE (TAPPABLE + DOWNLOAD) =================
+    if (hasImage) ...[
+    _detailCard(
+    title: 'Attached Reference',
+    icon: Icons.image_outlined,
+    trailing: InkWell(
+    onTap: () => _downloadImage(context, imagePath),
+    borderRadius: BorderRadius.circular(8),
+    child: Container(
+    padding: const EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical: 5,
+    ),
+    decoration: BoxDecoration(
+    color: AppTheme.primaryLight,
+    borderRadius: BorderRadius.circular(8),
+    border: Border.all(
+    color: AppTheme.primary.withOpacity(0.25),
+    ),
+    ),
+    child: const Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+    Icon(
+    Icons.download_rounded,
+    size: 15,
+    color: AppTheme.primary,
+    ),
+    SizedBox(width: 5),
+    Text(
+    'Download',
+    style: TextStyle(
+    fontSize: 12,
+    fontWeight: FontWeight.w600,
+    color: AppTheme.primary,
+    ),
+    ),
+    ],
+    ),
+    ),
+    ),
+    child: GestureDetector(
+    onTap: () => _openFullScreenImage(context, imagePath),
+    child: Stack(
+    children: [
+    Hero(
+    tag: 'request_image_$imagePath',
+    child: ClipRRect(
+    borderRadius: BorderRadius.circular(12),
+    child: Container(
+    color: AppTheme.background,
+    child: Image.file(
+    File(imagePath),
+    width: double.infinity,
+    height: 240,
+    fit: BoxFit.contain,
+    errorBuilder: (context, error, stackTrace) {
+    return Container(
+    height: 180,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+    color: AppTheme.background,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: AppTheme.border),
+    ),
+    child: const Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+    Icon(
+    Icons.broken_image_outlined,
+    size: 36,
+    color: AppTheme.textMuted,
+    ),
+    SizedBox(height: 8),
+    Text(
+    'Image could not be loaded.',
+    style: TextStyle(
+    color: AppTheme.textSecondary,
+    fontSize: 13,
+    ),
+    ),
+    ],
+    ),
+    );
+    },
+    ),
+    ),
+    ),
+    ),
+    // Subtle Expand Hint Badge
+    Positioned(
+    right: 10,
+    bottom: 10,
+    child: Container(
+    padding: const EdgeInsets.symmetric(
+    horizontal: 10,
+    vertical: 6,
+    ),
+    decoration: BoxDecoration(
+    color: AppTheme.navy.withOpacity(0.8),
+    borderRadius: BorderRadius.circular(8),
+    ),
+    child: const Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+    Icon(
+    Icons.fullscreen_rounded,
+    color: Colors.white,
+    size: 16,
+    ),
+    SizedBox(width: 4),
+    Text(
+    'Tap to expand',
+    style: TextStyle(
+    color: Colors.white,
+    fontSize: 11.5,
+    fontWeight: FontWeight.w500,
+    ),
+    ),
+    ],
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
+    ),
+    const SizedBox(height: 16),
+    ],
+
+    // ================= LOCATION CARD =================
+    _detailCard(
+    title: 'Location & Privacy',
+    icon: Icons.location_on_outlined,
+    child: (isOwner || isAcceptedHelper)
+    ? Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    const Icon(
+    Icons.place_outlined,
+    size: 19,
+    color: AppTheme.primary,
+    ),
+    const SizedBox(width: 8),
+    Expanded(
+    child: Text(
+    request['location'] ?? 'No location',
+    style: const TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w500,
+    color: AppTheme.textPrimary,
+    height: 1.4,
+    ),
+    ),
+    ),
+    ],
+    )
+        : Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+    color: AppTheme.background,
+    borderRadius: BorderRadius.circular(12),
+    border: Border.all(color: AppTheme.border),
+    ),
+    child: const Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    Icon(
+    Icons.lock_outline_rounded,
+    size: 19,
+    color: AppTheme.warningText,
+    ),
+    SizedBox(width: 10),
+    Expanded(
+    child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    Text(
+    'Location protected',
+    style: TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w600,
+    color: AppTheme.textPrimary,
+    ),
+    ),
+    SizedBox(height: 3),
+    Text(
+    'Exact location details are shared once the requester accepts your help offer.',
+    style: TextStyle(
+    fontSize: 13,
+    height: 1.4,
+    color: AppTheme.textSecondary,
+    ),
+    ),
+    ],
+    ),
+    ),
+    ],
+    ),
+    ),
+    ),
+
+    // ================= REQUESTER CONTACT (FOR ACCEPTED HELPER) =================
+    if (isAcceptedHelper && request['status'] == 'ACCEPTED') ...[
+    const SizedBox(height: 16),
+    FutureBuilder(
+    future: DatabaseHelper.getUserById(request['userId']),
+    builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+    return _detailCard(
+    title: 'Requester Contact',
+    icon: Icons.person_outline_rounded,
+    child: const Padding(
+    padding: EdgeInsets.symmetric(vertical: 16),
+    child: Center(
+    child: CircularProgressIndicator(
+    color: AppTheme.primary,
+    strokeWidth: 2.5,
+    ),
+    ),
+    ),
+    );
+    }
+
+    final requester = snapshot.data;
+
+    if (requester == null) {
+    return _detailCard(
+    title: 'Requester Contact',
+    icon: Icons.person_outline_rounded,
+    child: const Text(
+    'Requester contact details are unavailable.',
+    style: TextStyle(color: AppTheme.textSecondary),
+    ),
+    );
+    }
+
+    return _detailCard(
+    title: 'Requester Contact',
+    icon: Icons.person_outline_rounded,
+    child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    _contactRow(
+    Icons.person_outline_rounded,
+    'Full Name',
+    requester['name'] ?? 'Not available',
+    ),
+    const Padding(
+    padding: EdgeInsets.symmetric(vertical: 10),
+    child: Divider(height: 1, color: AppTheme.border),
+    ),
+    _contactRow(
+    Icons.mail_outline_rounded,
+    'Email Address',
+    requester['email'] ?? 'Not available',
+    ),
+    const SizedBox(height: 14),
+    Container(
+    padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(
+    color: AppTheme.infoBg.withOpacity(0.6),
+    borderRadius: BorderRadius.circular(10),
+    ),
+    child: const Row(
+    children: [
+    Icon(
+    Icons.info_outline_rounded,
+    size: 17,
+    color: AppTheme.infoText,
+    ),
+    SizedBox(width: 8),
+    Expanded(
+    child: Text(
+    'Contact details unlocked for coordination.',
+    style: TextStyle(
+    color: AppTheme.infoText,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w500,
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
+    ],
+    ),
+    );
+    },
+    ),
+    ],
+
+    // ================= HELPER CONTACT (FOR OWNER) =================
+    if (isOwner && request['status'] == 'ACCEPTED') ...[
+    const SizedBox(height: 16),
+    FutureBuilder(
+    future: DatabaseHelper.getAcceptedHelpOffer(requestId),
+    builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+    return _detailCard(
+    title: 'Assigned Helper',
+    icon: Icons.volunteer_activism_outlined,
+    child: const Padding(
+    padding: EdgeInsets.symmetric(vertical: 16),
+    child: Center(
+    child: CircularProgressIndicator(
+    color: AppTheme.primary,
+    strokeWidth: 2.5,
+    ),
+    ),
+    ),
+    );
+    }
+
+    final offer = snapshot.data;
+
+    if (offer == null) {
+    return _detailCard(
+    title: 'Assigned Helper',
+    icon: Icons.volunteer_activism_outlined,
+    child: const Text(
+    'Accepted helper contact details are unavailable.',
+    style: TextStyle(color: AppTheme.textSecondary),
+    ),
+    );
+    }
+
+    return _detailCard(
+    title: 'Assigned Helper',
+    icon: Icons.volunteer_activism_outlined,
+    child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    _contactRow(
+    Icons.person_outline_rounded,
+    'Helper Name',
+    offer['helperName'] ?? 'Not available',
+    ),
+    const Padding(
+    padding: EdgeInsets.symmetric(vertical: 10),
+    child: Divider(height: 1, color: AppTheme.border),
+    ),
+    _contactRow(
+    Icons.phone_outlined,
+    'Phone Number',
+    offer['helperPhone'] ?? 'Not available',
+    ),
+    const Padding(
+    padding: EdgeInsets.symmetric(vertical: 10),
+    child: Divider(height: 1, color: AppTheme.border),
+    ),
+    _contactRow(
+    Icons.mail_outline_rounded,
+    'Email Address',
+    offer['helperEmail'] ?? 'Not available',
+    ),
+    const SizedBox(height: 14),
+    Container(
+    padding: const EdgeInsets.all(11),
+    decoration: BoxDecoration(
+    color: AppTheme.successBg.withOpacity(0.65),
+    borderRadius: BorderRadius.circular(10),
+    ),
+    child: const Row(
+    children: [
+    Icon(
+    Icons.check_circle_outline_rounded,
+    size: 17,
+    color: AppTheme.successText,
+    ),
+    SizedBox(width: 8),
+    Expanded(
+    child: Text(
+    'This neighbor has been accepted for your request.',
+    style: TextStyle(
+    color: AppTheme.successText,
+    fontSize: 12.5,
+    fontWeight: FontWeight.w500,
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
+    ],
+    ),
+    );
+    },
+    ),
+    ],
+
+    // ================= STATUS CALLOUTS FOR HELPER =================
+    if (request['status'] == 'ACCEPTED' && isAcceptedHelper) ...[
+    const SizedBox(height: 16),
+    Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+    color: AppTheme.successBg.withOpacity(0.75),
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(
+    color: AppTheme.successText.withOpacity(0.25),
+    ),
+    ),
+    child: const Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    Icon(
+    Icons.check_circle_rounded,
+    color: AppTheme.successText,
+    size: 20,
+    ),
+    SizedBox(width: 10),
+    Expanded(
+    child: Text(
+    'Your help offer was accepted. The requester will contact you shortly.',
+    style: TextStyle(
+    color: AppTheme.successText,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
+    ],
+
+    if (request['status'] == 'HELP_ACQUIRED' && isAcceptedHelper) ...[
+    const SizedBox(height: 16),
+    Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+    color: AppTheme.infoBg.withOpacity(0.75),
+    borderRadius: BorderRadius.circular(14),
+    border: Border.all(
+    color: AppTheme.infoText.withOpacity(0.25),
+    ),
+    ),
+    child: const Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+    Icon(
+    Icons.task_alt_rounded,
+    color: AppTheme.infoText,
+    size: 20,
+    ),
+    SizedBox(width: 10),
+    Expanded(
+    child: Text(
+    'The requester has marked this request as completed. Thank you for helping!',
+    style: TextStyle(
+    color: AppTheme.infoText,
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.4,
+    ),
+    ),
+    ),
+    ],
+    ),
+    ),
+    ],
+    ],
+    ),
+    );
+    }
+
+  Widget _contactRow(IconData icon, String label, String value) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppTheme.background,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppTheme.border),
+          ),
+          child: Icon(icon, size: 18, color: AppTheme.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  fontSize: 11.5,
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
               const SizedBox(height: 2),
-
               Text(
                 value,
-
-                style:
-                const TextStyle(
-                  fontSize: 15,
-                  fontWeight:
-                  FontWeight.w600,
+                style: const TextStyle(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
                 ),
               ),
             ],
@@ -819,98 +765,171 @@ class RequestDetailsScreen extends StatelessWidget {
     );
   }
 
-  // ================= DETAIL CARD =================
-
   Widget _detailCard({
     required String title,
     required IconData icon,
     required Widget child,
+    Widget? trailing,
   }) {
-
     return Container(
       width: double.infinity,
-
-      padding:
-      const EdgeInsets.all(16),
-
-      decoration:
-      BoxDecoration(
-        color: Colors.white,
-
-        borderRadius:
-        BorderRadius.circular(16),
-
-        boxShadow: [
-          BoxShadow(
-            color:
-            Colors.black.withOpacity(
-              0.04,
-            ),
-
-            blurRadius: 8,
-
-            offset:
-            const Offset(0, 3),
-          ),
-        ],
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.border),
       ),
-
       child: Column(
-        crossAxisAlignment:
-        CrossAxisAlignment.start,
-
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-
           Row(
             children: [
-
-              Icon(
-                icon,
-                color: Colors.indigo,
-              ),
-
-              const SizedBox(width: 10),
-
-              Text(
-                title,
-
-                style:
-                const TextStyle(
-                  fontSize: 16,
-                  fontWeight:
-                  FontWeight.bold,
+              Icon(icon, color: AppTheme.primary, size: 19),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.textPrimary,
+                  ),
                 ),
               ),
+              if (trailing != null) trailing,
             ],
           ),
-
-          const SizedBox(height: 12),
-
+          const SizedBox(height: 14),
           child,
         ],
       ),
     );
   }
 
-  // ================= STATUS COLOR =================
-
-  Color _getStatusColor(
-      String? status,
-      ) {
-
+  _StatusStyle _getStatusStyle(String? status) {
     switch (status) {
-
       case 'ACCEPTED':
-        return Colors.green;
-
+        return _StatusStyle(
+          label: 'Accepted',
+          bg: AppTheme.infoBg,
+          fg: AppTheme.infoText,
+        );
       case 'HELP_ACQUIRED':
-        return Colors.blue;
-
+        return _StatusStyle(
+          label: 'Completed',
+          bg: AppTheme.successBg,
+          fg: AppTheme.successText,
+        );
       case 'CLOSED':
-        return Colors.grey;
-
+        return _StatusStyle(
+          label: 'Closed',
+          bg: AppTheme.border,
+          fg: AppTheme.textSecondary,
+        );
       default:
-        return Colors.orange;
+        return _StatusStyle(
+          label: 'Open',
+          bg: AppTheme.warningBg,
+          fg: AppTheme.warningText,
+        );
     }
+  }
+}
+
+class _StatusStyle {
+  final String label;
+  final Color bg;
+  final Color fg;
+
+  _StatusStyle({
+    required this.label,
+    required this.bg,
+    required this.fg,
+  });
+}
+
+// ================= FULL SCREEN INTERACTIVE IMAGE VIEWER =================
+class _FullScreenImageViewer extends StatelessWidget {
+  final String imagePath;
+  final VoidCallback onDownload;
+
+  const _FullScreenImageViewer({
+    required this.imagePath,
+    required this.onDownload,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        title: const Text(
+          'Reference Image',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: onDownload,
+              style: TextButton.styleFrom(
+                foregroundColor: Colors.white,
+                backgroundColor: AppTheme.primary,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              icon: const Icon(Icons.download_rounded, size: 18),
+              label: const Text(
+                'Download',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: 0.8,
+          maxScale: 4.5,
+          child: Hero(
+            tag: 'request_image_$imagePath',
+            child: Image.file(
+              File(imagePath),
+              fit: BoxFit.contain,
+              width: double.infinity,
+              height: double.infinity,
+            ),
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Text(
+            'Pinch with two fingers to zoom in or out',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.65),
+              fontSize: 12.5,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
