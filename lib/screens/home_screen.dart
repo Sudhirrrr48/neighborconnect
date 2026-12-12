@@ -516,62 +516,68 @@ class _HomeScreenState extends State<HomeScreen>
 
                     const SizedBox(height: 14),
 
-                    // ================= LIVE SUMMARY STRIP =================
+                    // ================= LIVE SUMMARY STRIP (NEIGHBORS ONLY) =================
                     FutureBuilder<List>(
-                    future: requests,
-                    builder: (context, snapshot) {
-                      final list = snapshot.data ?? [];
-                      final openCount = list
-                          .where((r) => (r['status'] ?? 'OPEN') == 'OPEN')
-                          .length;
-                      final activeCount = list
-                          .where((r) => r['status'] == 'ACCEPTED')
-                          .length;
-                      final solvedCount = list
-                          .where((r) => r['status'] == 'HELP_ACQUIRED')
-                          .length;
+                      future: requests,
+                      builder: (context, snapshot) {
+                        final allList = snapshot.data ?? [];
+                        // Only count requests from other neighbors, excluding current user's own requests
+                        final neighborOnlyList = allList.where((r) {
+                          return UserSession.userId == null ||
+                              r['userId'] != UserSession.userId;
+                        }).toList();
 
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                          horizontal: 12,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppTheme.surface,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.border),
-                        ),
-                        child: Row(
-                          children: [
-                            _statColumn(
-                              count: '$openCount',
-                              label: 'Open Needs',
-                              dotColor: const Color(0xFFD97706),
-                            ),
-                            Container(
-                              width: 1,
-                              height: 28,
-                              color: AppTheme.border,
-                            ),
-                            _statColumn(
-                              count: '$activeCount',
-                              label: 'In Progress',
-                              dotColor: const Color(0xFF2563EB),
-                            ),
-                            Container(
-                              width: 1,
-                              height: 28,
-                              color: AppTheme.border,
-                            ),
-                            _statColumn(
-                              count: '$solvedCount',
-                              label: 'Resolved',
-                              dotColor: const Color(0xFF059669),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                        final openCount = neighborOnlyList
+                            .where((r) => (r['status'] ?? 'OPEN') == 'OPEN')
+                            .length;
+                        final activeCount = neighborOnlyList
+                            .where((r) => r['status'] == 'ACCEPTED')
+                            .length;
+                        final solvedCount = neighborOnlyList
+                            .where((r) => r['status'] == 'HELP_ACQUIRED')
+                            .length;
+
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 14,
+                            horizontal: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: Row(
+                            children: [
+                              _statColumn(
+                                count: '$openCount',
+                                label: 'Open Needs',
+                                dotColor: const Color(0xFFD97706),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 28,
+                                color: AppTheme.border,
+                              ),
+                              _statColumn(
+                                count: '$activeCount',
+                                label: 'In Progress',
+                                dotColor: const Color(0xFF2563EB),
+                              ),
+                              Container(
+                                width: 1,
+                                height: 28,
+                                color: AppTheme.border,
+                              ),
+                              _statColumn(
+                                count: '$solvedCount',
+                                label: 'Resolved',
+                                dotColor: const Color(0xFF059669),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ],
                 ),
@@ -696,129 +702,129 @@ class _HomeScreenState extends State<HomeScreen>
 
             // ================= NEIGHBORS' REQUEST LIST =================
             FutureBuilder<List>(
-            future: requests,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(
-                    child: CircularProgressIndicator(
-                      color: AppTheme.primary,
-                      strokeWidth: 2.5,
+              future: requests,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 40),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppTheme.primary,
+                        strokeWidth: 2.5,
+                      ),
                     ),
-                  ),
-                );
-              }
+                  );
+                }
 
-              if (snapshot.hasError) {
-                return Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.dangerBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Text(
-                    'Unable to load requests. Please try again.',
-                    style: TextStyle(
-                      color: AppTheme.dangerText,
-                      fontWeight: FontWeight.w500,
+                if (snapshot.hasError) {
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppTheme.dangerBg,
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                  ),
-                );
-              }
-
-              final allData = snapshot.data ?? [];
-
-              // Exclude current user's requests (viewable in My Activity)
-              // and apply active category filter
-              final neighborRequests = allData.where((r) {
-                final bool isOtherUser =
-                    UserSession.userId == null ||
-                        r['userId'] != UserSession.userId;
-                final bool matchesCategory =
-                    selectedCategory == 'All' ||
-                        (r['category'] ?? 'Other') == selectedCategory;
-                return isOtherUser && matchesCategory;
-              }).toList();
-
-              if (neighborRequests.isEmpty) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 36,
-                    horizontal: 24,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppTheme.surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppTheme.border),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        width: 52,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          color: AppTheme.background,
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.border),
-                        ),
-                        child: const Icon(
-                          Icons.inbox_outlined,
-                          size: 26,
-                          color: AppTheme.textSecondary,
-                        ),
+                    child: const Text(
+                      'Unable to load requests. Please try again.',
+                      style: TextStyle(
+                        color: AppTheme.dangerText,
+                        fontWeight: FontWeight.w500,
                       ),
-                      const SizedBox(height: 14),
-                      Text(
-                        isFilterActive
-                            ? 'No neighbor requests in "$selectedCategory"'
-                            : 'No neighbor requests found',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppTheme.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isFilterActive
-                            ? 'Try selecting a different category or reset the filter.'
-                            : 'Requests posted by your neighbors will appear here.',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppTheme.textSecondary,
-                          fontSize: 13,
-                        ),
-                      ),
-                      if (isFilterActive) ...[
-                        const SizedBox(height: 14),
-                        TextButton(
-                          onPressed: () {
-                            setState(() {
-                              selectedCategory = 'All';
-                            });
-                          },
-                          child: const Text(
-                            'Show All Categories',
-                            style: TextStyle(
-                              color: AppTheme.primary,
-                              fontWeight: FontWeight.w600,
-                            ),
+                    ),
+                  );
+                }
+
+                final allData = snapshot.data ?? [];
+
+                // Exclude current user's requests (viewable in My Activity)
+                // and apply active category filter
+                final neighborRequests = allData.where((r) {
+                  final bool isOtherUser =
+                      UserSession.userId == null ||
+                          r['userId'] != UserSession.userId;
+                  final bool matchesCategory =
+                      selectedCategory == 'All' ||
+                          (r['category'] ?? 'Other') == selectedCategory;
+                  return isOtherUser && matchesCategory;
+                }).toList();
+
+                if (neighborRequests.isEmpty) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 36,
+                      horizontal: 24,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppTheme.border),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: AppTheme.background,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppTheme.border),
+                          ),
+                          child: const Icon(
+                            Icons.inbox_outlined,
+                            size: 26,
+                            color: AppTheme.textSecondary,
                           ),
                         ),
+                        const SizedBox(height: 14),
+                        Text(
+                          isFilterActive
+                              ? 'No neighbor requests in "$selectedCategory"'
+                              : 'No neighbor requests found',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppTheme.textPrimary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          isFilterActive
+                              ? 'Try selecting a different category or reset the filter.'
+                              : 'Requests posted by your neighbors will appear here.',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppTheme.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if (isFilterActive) ...[
+                          const SizedBox(height: 14),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                selectedCategory = 'All';
+                              });
+                            },
+                            child: const Text(
+                              'Show All Categories',
+                              style: TextStyle(
+                                color: AppTheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                );
-              }
+                    ),
+                  );
+                }
 
-              return Column(
-                children: neighborRequests
-                    .map((request) => requestCard(request))
-                    .toList(),
-              );
-            },
+                return Column(
+                  children: neighborRequests
+                      .map((request) => requestCard(request))
+                      .toList(),
+                );
+              },
             ),
           ],
         ),
